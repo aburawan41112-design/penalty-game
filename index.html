@@ -415,7 +415,7 @@
             studentResults: {},
             isTournamentFinished: false,
 
-            pointsTarget: 21,
+            pointsTarget: 3,
             pointsRoundOpen: false,
             pointsRoundNumber: 1,
             pointsQuestion: { text: "في انتظار فتح جولة النقاط من المعلم...", options: ["صح", "خطأ"], correctIndex: 0 },
@@ -433,6 +433,11 @@
         let remainingSeconds = 60;
         let shotTimerInterval = null;
         let roundCountdownInterval = null;
+
+        function computeTargetFromRounds(roundsCount) {
+            const safeRounds = Math.min(15, Math.max(1, parseInt(roundsCount) || 1));
+            return safeRounds * 3;
+        }
 
         function ensurePointsDefaults() {
             studentsList.forEach((s, idx) => {
@@ -603,7 +608,9 @@
                         state.isTournamentFinished = data.isTournamentFinished;
                     }
 
-                    if (data.pointsTarget) state.pointsTarget = data.pointsTarget;
+                    if (data.pointsTarget) state.pointsTarget = Number(data.pointsTarget) || computeTargetFromRounds(state.totalChampionshipRounds);
+                    else state.pointsTarget = computeTargetFromRounds(state.totalChampionshipRounds);
+
                     if (typeof data.pointsRoundOpen === 'boolean') state.pointsRoundOpen = data.pointsRoundOpen;
                     if (data.pointsRoundNumber) state.pointsRoundNumber = data.pointsRoundNumber;
                     if (data.pointsQuestion && data.pointsQuestion.text) {
@@ -908,10 +915,6 @@
             pushStateToCloud(state.isPointsLive ? "🟢 تم فتح بطولة جمع النقاط للاعبين!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
-        // النقاط الثلاث المطلوبة للمعلم:
-        // 1) أيقونة اختيار عدد الجولات (1 إلى 15 جولة) + حساب مجموع النقاط (مثال: 4 جولات × 3 = 12 نقطة، جولتان × 3 = 6 نقاط، الأول يحصل على المركز الأول)
-        // 2) أيقونة وقت محدد لكل جولة (24 ساعة / 48 ساعة / 72 ساعة)
-        // 3) أيقونة تحديد عدد الأسئلة في الجولة الواحدة (1 إلى 5 أسئلة)
         function buildTeacherThreeIconsPanel() {
             let roundsOptionsHtml = '';
             for (let r = 1; r <= 15; r++) {
@@ -924,7 +927,7 @@
                 activeRoundOptionsHtml += `<option value="${ar}" ${Number(state.currentChampionshipRound) === ar ? 'selected' : ''}>الجولة الحالية: ${ar} من ${state.totalChampionshipRounds}</option>`;
             }
 
-            const maxRoundsPoints = (Number(state.totalChampionshipRounds) || 1) * 3;
+            const maxRoundsPoints = computeTargetFromRounds(state.totalChampionshipRounds);
             const { first } = getPointsLeaderGapInfo();
 
             return `
@@ -932,12 +935,12 @@
                     <div class="flex justify-between items-center flex-wrap gap-1.5">
                         <span class="text-xs font-black text-amber-300">🎛️ أدوات الجولات والوقت والأسئلة (لوحة تحكم المعلم):</span>
                         <span class="bg-emerald-950 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full text-[11px] font-black">
-                            مجموع الجولات (${state.totalChampionshipRounds}) = ${maxRoundsPoints} نقطة كحد أقصى
+                            سقف البطولة (${state.totalChampionshipRounds} جولات × 3) = ${maxRoundsPoints} نقطة
                         </span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        <!-- الأيقونة 1: اختيار عدد الجولات (من 1 إلى 15) -->
+                        <!-- الأيقونة 1: اختيار عدد الجولات (من 1 إلى 15) وتحديث سقف النقاط تلقائياً -->
                         <div class="bg-slate-950/90 border border-amber-400/40 rounded-xl p-2 space-y-1">
                             <label class="text-[11px] font-black text-amber-300 block">🔁 1. اختيار عدد الجولات (1 - 15):</label>
                             <select id="icon-rounds-select" onchange="onChangeRoundsCountIcon(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-lg p-2 text-xs font-bold text-white cursor-pointer">
@@ -983,12 +986,13 @@
 
         function onChangeRoundsCountIcon(val) {
             state.totalChampionshipRounds = Math.min(15, Math.max(1, parseInt(val) || 1));
+            state.pointsTarget = computeTargetFromRounds(state.totalChampionshipRounds);
             if (state.currentChampionshipRound > state.totalChampionshipRounds) {
                 state.currentChampionshipRound = state.totalChampionshipRounds;
             }
             if (state.teacherMode === 'points') renderPointsTeacherMode();
             else renderTeacherDashboard();
-            pushStateToCloud(`🔁 تم اختيار عدد الجولات: (${state.totalChampionshipRounds}) جولة!`);
+            pushStateToCloud(`🔁 تم اختيار (${state.totalChampionshipRounds}) جولات وأصبح سقف البطولة تلقائياً (${state.pointsTarget}) نقطة!`);
         }
 
         function onChangeActiveRoundIcon(val) {
@@ -1510,7 +1514,10 @@
             const kicksEl = document.getElementById('cfg-kicks');
             if (kicksEl) state.totalKicksPerTeam = parseInt(kicksEl.value) || 5;
             const rSel = document.getElementById('icon-rounds-select');
-            if (rSel) state.totalChampionshipRounds = parseInt(rSel.value) || 1;
+            if (rSel) {
+                state.totalChampionshipRounds = parseInt(rSel.value) || 1;
+                state.pointsTarget = computeTargetFromRounds(state.totalChampionshipRounds);
+            }
             const dSel = document.getElementById('icon-duration-select');
             if (dSel) state.roundDurationHours = parseInt(dSel.value) || 24;
             const qSel = document.getElementById('icon-qperround-select');
@@ -1632,6 +1639,7 @@
             state.studentResults = {};
             state.usedQuestionIndices = [];
             state.currentChampionshipRound = 1;
+            state.pointsTarget = computeTargetFromRounds(state.totalChampionshipRounds);
             state.roundEndTimestamp = Date.now() + ((Number(state.roundDurationHours) || 24) * 3600 * 1000);
             state.isTournamentFinished = false;
             state.isGameLive = true;
@@ -1658,7 +1666,7 @@
             ensurePointsDefaults();
             const pts = Number(state.studentPoints[studentName] || 0);
             const sColor = state.studentColors[studentName] || '#2563eb';
-            const maxPts = Math.max(3, Number(state.pointsTarget) || 21);
+            const maxPts = Math.max(3, Number(state.pointsTarget) || computeTargetFromRounds(state.totalChampionshipRounds));
             const stepsCount = Math.max(1, Math.floor(maxPts / 3));
 
             let stepsHtml = '';
@@ -1685,7 +1693,7 @@
         function buildPointsMatrixAndLeaderboardHTML(isTeacherView = false) {
             ensurePointsDefaults();
             const { ranked, first, second, gap, achievedSixGap } = getPointsLeaderGapInfo();
-            const roundsMaxPts = (Number(state.totalChampionshipRounds) || 1) * 3;
+            const roundsMaxPts = computeTargetFromRounds(state.totalChampionshipRounds);
 
             const gapBanner = achievedSixGap
                 ? `<div class="bg-amber-500/25 border-2 border-amber-300 rounded-2xl p-2.5 text-center animate-pulse">
@@ -1695,7 +1703,7 @@
                    </div>`
                 : `<div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center">
                     <p class="text-xs font-bold text-emerald-300">
-                        🏅 المركز الأول حالياً: <span class="text-amber-300 font-black">${first.name} (${first.pts} ن)</span> • الفارق عن الثاني (${second.name}: ${second.pts}) هو <span class="text-amber-300 font-black">${gap}</span> نقاط • مجموع الجولات (${state.totalChampionshipRounds}): <span class="text-sky-300 font-black">${roundsMaxPts}</span> نقطة
+                        🏅 المركز الأول حالياً: <span class="text-amber-300 font-black">${first.name} (${first.pts} ن)</span> • الفارق عن الثاني (${second.name}: ${second.pts}) هو <span class="text-amber-300 font-black">${gap}</span> نقاط • سقف البطولة (${state.totalChampionshipRounds} جولات): <span class="text-sky-300 font-black">${state.pointsTarget}</span> نقطة (حد أقصى ${roundsMaxPts})
                     </p>
                    </div>`;
 
@@ -1768,6 +1776,20 @@
             `;
         }
 
+        function onManualPointsTargetChange(val) {
+            const parsed = parseInt(val) || 3;
+            state.pointsTarget = parsed;
+            if (parsed % 3 === 0) {
+                const derivedRounds = Math.min(15, Math.max(1, parsed / 3));
+                state.totalChampionshipRounds = derivedRounds;
+                if (state.currentChampionshipRound > state.totalChampionshipRounds) {
+                    state.currentChampionshipRound = state.totalChampionshipRounds;
+                }
+            }
+            renderPointsTeacherMode();
+            pushStateToCloud(`🎯 تم تحديث سقف البطولة إلى (${state.pointsTarget}) نقطة!`);
+        }
+
         function renderPointsTeacherMode() {
             state.view = 'teacher';
             state.teacherMode = 'points';
@@ -1796,8 +1818,9 @@
             `;
 
             let targetOptionsHtml = '';
-            for (let p = 6; p <= 45; p += 3) {
-                targetOptionsHtml += `<option value="${p}" ${state.pointsTarget == p ? 'selected' : ''}>${p} نقطة (مضاعفات 3)</option>`;
+            for (let p = 3; p <= 45; p += 3) {
+                const rNum = p / 3;
+                targetOptionsHtml += `<option value="${p}" ${Number(state.pointsTarget) === p ? 'selected' : ''}>${p} نقطة (${rNum} ${rNum === 1 ? 'جولة' : rNum === 2 ? 'جولتان' : 'جولات'} × 3)</option>`;
             }
 
             const roundQuestionsPreview = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0)
@@ -1831,8 +1854,8 @@
                     <div class="bg-black/45 p-3 rounded-2xl border border-amber-400/40 space-y-2.5">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <div>
-                                <label class="text-[11px] text-purple-200 block mb-1">سقف / هدف النقاط (مضاعفات 3):</label>
-                                <select onchange="state.pointsTarget = parseInt(this.value) || 21; pushStateToCloud('✅ تم تحديث هدف النقاط!'); renderPointsTeacherMode();" class="w-full bg-slate-950 border border-white/30 rounded-xl p-2 text-xs font-bold text-white">
+                                <label class="text-[11px] text-amber-300 font-bold block mb-1">سقف / هدف النقاط (يتغير تلقائياً مع الجولات × 3):</label>
+                                <select id="points-target-select" onchange="onManualPointsTargetChange(this.value)" class="w-full bg-slate-950 border-2 border-amber-400/60 rounded-xl p-2 text-xs font-black text-amber-300 cursor-pointer">
                                     ${targetOptionsHtml}
                                 </select>
                             </div>
@@ -1858,7 +1881,7 @@
                         </div>
 
                         <div class="bg-white text-slate-950 p-3 rounded-xl border-2 border-amber-400 text-xs md:text-sm font-black">
-                            السؤال الحالي للجولة (${state.currentChampionshipRound} / ${state.totalChampionshipRounds} • ${state.questionsPerRoundCount} سؤال/جولة • ${state.roundDurationHours}س): ${state.pointsQuestion.text}
+                            السؤال الحالي للجولة (${state.currentChampionshipRound} / ${state.totalChampionshipRounds} • ${state.questionsPerRoundCount} سؤال/جولة • ${state.roundDurationHours}س • سقف: ${state.pointsTarget} نقطة): ${state.pointsQuestion.text}
                             ${roundQuestionsPreview}
                         </div>
                     </div>
@@ -1966,6 +1989,7 @@
             state.pointsRoundOpen = false;
             state.currentChampionshipRound = 1;
             state.pointsRoundNumber = 1;
+            state.pointsTarget = computeTargetFromRounds(state.totalChampionshipRounds);
             state.roundQuestionsList = [];
             state.roundEndTimestamp = 0;
             renderPointsTeacherMode();
@@ -2110,7 +2134,7 @@
 
                     ${state.pointsRoundOpen ? `
                         <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-amber-400 text-center space-y-3">
-                            <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${state.currentChampionshipRound} / ${state.totalChampionshipRounds}) • الإجابة الصحيحة = +3 نقاط</span>
+                            <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${state.currentChampionshipRound} / ${state.totalChampionshipRounds}) • السقف: ${state.pointsTarget} نقطة • الإجابة الصحيحة = +3 نقاط</span>
                             <p class="text-base md:text-xl font-black leading-relaxed">${state.pointsQuestion.text}</p>
                             <div class="grid grid-cols-2 gap-3 pt-1">
                                 ${optionsHtml}
