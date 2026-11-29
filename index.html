@@ -105,7 +105,7 @@
     <header class="w-full max-w-7xl bg-[#2a174a]/95 px-4 py-2 rounded-2xl shadow-lg flex justify-between items-center border border-purple-400/30 z-40 flex-wrap gap-2">
         <span class="text-xs md:text-sm font-black text-white">أ. عبد الله محمد عكور</span>
         <div class="flex items-center gap-2 flex-wrap">
-            <span id="global-live-status-badge" class="bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse">🟢 مباشر (اللعبة مفتوحة)</span>
+            <span id="global-live-status-badge" class="bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow">🔴 المعلم مغلق اللعبة</span>
             <span id="global-cloud-status" class="bg-emerald-950 text-emerald-300 text-[11px] font-black px-3 py-1 rounded-full border border-emerald-400/50">🟢 مزامنة فورية نشطة</span>
             <span class="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full shadow">الصف الثالث الابتدائي • ثالث ١</span>
         </div>
@@ -213,7 +213,7 @@
         </div>
     </div>
 
-    <!-- نافذة الرقم السري للمعلم (بدون إظهار الرقم نهائياً) -->
+    <!-- نافذة الرقم السري للمعلم -->
     <div id="pin-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-[#241342] border-2 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl text-white">
             <h3 class="text-lg font-black text-amber-400">🔐 لوحة تحكم المعلم</h3>
@@ -244,7 +244,6 @@
             "مصبح محمد المنهالي", "مناف محمد الغامدي", "ناصر فواز الحربي", "يوسف حاتم الرويلي", "يوسف محمد العنزي"
         ];
 
-        // 30 لوناً متمايزاً لـ 29 طالباً + لون احتياطي إضافي
         const teamColorPalette = [
             { name: "أحمر", hex: "#dc2626" },
             { name: "برتقالي غامق", hex: "#c2410c" },
@@ -278,9 +277,6 @@
             { name: "خزامي", hex: "#a855f7" }
         ];
 
-        // 104 أسئلة مقتصرة بالكامل على الفصل الدراسي الأول للصف الثالث الابتدائي:
-        // - لغتي: الوحدات 1، 2، 3، 4 (فصل أول فقط)
-        // - إسلامية: التوحيد والفقه (فصل أول فقط)
         const defaultMasterQuestionBank = [
             { subject: "لغتي", text: "كلمة (الشَّمْس) تبدأ بلام شمسية تُكتب ولا تُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "لغتي", text: "كلمة (القَمَر) تبدأ بلام قمرية تُكتب وتُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
@@ -295,7 +291,6 @@
             { subject: "لغتي", text: "مفرد كلمة (أَصْدِقَاء) هو:", options: ["صَدِيق", "صَدَاقَة", "مُصَادِق", "صِدْق"], correctIndex: 0 },
             { subject: "لغتي", text: "جمع كلمة (جَار) هو:", options: ["جِيرَان", "مِجْوَر", "جَارَة", "تِجَارَة"], correctIndex: 0 },
             { subject: "لغتي", text: "أسلوب النهي يبدأ بـ:", options: ["لا الناهية", "نعم", "قد", "إنّ"], correctIndex: 0 },
-
             { subject: "لغتي", text: "مفرد كلمة (عَصَافِير) هو:", options: ["عُصْفُور", "عَصْفَرَة", "صَفِير", "عُصْفُورِيَّة"], correctIndex: 0 },
             { subject: "لغتي", text: "جمع كلمة (مَدْرَسَة) هو:", options: ["مَدَارِس", "مُدَرِّسُون", "دُرُوس", "دَارِسُون"], correctIndex: 0 },
             { subject: "لغتي", text: "المد في كلمة (قَالَ) هو مد بـ:", options: ["الألف", "الواو", "الياء", "الفتح"], correctIndex: 0 },
@@ -309,7 +304,6 @@
             { subject: "لغتي", text: "اسم الإشارة للمفرد المذكر القريب (.... تلميذ مجتهد):", options: ["هذا", "هذه", "هؤلاء", "هاتان"], correctIndex: 0 },
             { subject: "لغتي", text: "اسم الإشارة للمفرد المؤنث القريب (.... معلمة متميزة):", options: ["هذه", "هذا", "هؤلاء", "هذان"], correctIndex: 0 },
             { subject: "لغتي", text: "ضمير المتكلم للمفرد المذكر والمؤنث (.... أحب وطني):", options: ["أنا", "نحن", "هو", "هي"], correctIndex: 0 },
-
             { subject: "لغتي", text: "نوع كلمة (يَكْتُبُ) من أقسام الكلمة:", options: ["فعل مضارع", "فعل ماضٍ", "فعل أمر", "حرف"], correctIndex: 0 },
             { subject: "لغتي", text: "نوع كلمة (كَتَبَ) من أقسام الكلمة:", options: ["فعل ماضٍ", "فعل مضارع", "فعل أمر", "حرف"], correctIndex: 0 },
             { subject: "لغتي", text: "نوع كلمة (اُكْتُبْ) من أقسام الكلمة:", options: ["فعل أمر", "فعل ماضٍ", "فعل مضارع", "اسم"], correctIndex: 0 },
@@ -323,7 +317,6 @@
             { subject: "لغتي", text: "ضد كلمة (قَوِيّ) هو:", options: ["ضَعِيف", "شُجَاع", "كَبِير", "سَرِيع"], correctIndex: 0 },
             { subject: "لغتي", text: "مرادف كلمة (شَجَاعَة) هو:", options: ["جُرْأَة", "خَوْف", "حُزْن", "كَسَل"], correctIndex: 0 },
             { subject: "لغتي", text: "أسلوب التمني يبدأ بـ:", options: ["لَيْتَ", "لَا", "هَلْ", "مَتَى"], correctIndex: 0 },
-
             { subject: "لغتي", text: "أداة الاستفهام للسؤال عن العاقل (.... زارنا اليوم؟):", options: ["مَنْ", "مَا", "هَلْ", "أَيْنَ"], correctIndex: 0 },
             { subject: "لغتي", text: "أداة الاستفهام للسؤال عن المكان (.... الكتاب؟):", options: ["أَيْنَ", "مَنْ", "مَتَى", "كَمْ"], correctIndex: 0 },
             { subject: "لغتي", text: "أداة الاستفهام للسؤال عن الزمن (.... تبدأ الحصة؟):", options: ["مَتَى", "مَنْ", "أَيْنَ", "مَا"], correctIndex: 0 },
@@ -336,7 +329,6 @@
             { subject: "لغتي", text: "جمع كلمة (مُسْلِم) المذكر السالم هو:", options: ["مُسْلِمُون", "مُسْلِمَات", "إِسْلَام", "سِلْم"], correctIndex: 0 },
             { subject: "لغتي", text: "المذكر من كلمة (طَبِيبَة) هو:", options: ["طَبِيب", "مُعَلِّمَة", "طَالِبَة", "مُدِيرَة"], correctIndex: 0 },
             { subject: "لغتي", text: "المؤنث من كلمة (مُعَلِّم) هو:", options: ["مُعَلِّمَة", "مُعَلِّمُون", "مُهَنْدِس", "طَبِيب"], correctIndex: 0 },
-
             { subject: "إسلامية", text: "مراتب الدين الإسلامي ثلاث: الإسلام، الإيمان، الإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "إسلامية", text: "أعظم مراتب الدين هو الإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "إسلامية", text: "عدد أركان الإسلام خمسة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
@@ -363,7 +355,6 @@
             { subject: "إسلامية", text: "القرآن الكريم هو كتاب الله المنزل على نبينا محمد صلى الله عليه وسلم.", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "إسلامية", text: "الرسل عليهم السلام أرسلهم الله لهداية الناس إلى الحق.", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "إسلامية", text: "الإيمان بالقدر خيره وشره من أركان الإيمان الستة.", options: ["صح", "خطأ"], correctIndex: 0 },
-
             { subject: "إسلامية", text: "الطهارة والوضوء شرط لصحة الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "إسلامية", text: "يبدأ المسلم وضوءه بالبسملة (بسم الله).", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "إسلامية", text: "عدد الصلوات المفروضة في اليوم والليلة خمس صلوات.", options: ["صح", "خطأ"], correctIndex: 0 },
@@ -398,7 +389,7 @@
         let state = {
             view: 'home',
             teacherMode: 'penalty',
-            isGameLive: true,
+            isGameLive: false,
             isPointsLive: false,
             teamsCount: 2,
             teams: [
@@ -407,6 +398,11 @@
             ],
             shotTimeMinutes: 1,
             totalKicksPerTeam: 5,
+            totalChampionshipRounds: 1,
+            currentChampionshipRound: 1,
+            questionsPerRoundCount: 1,
+            roundDurationHours: 24,
+            roundEndTimestamp: 0,
             selectedSubjectFilter: 'all',
             selectedQuestionIndices: [],
             usedQuestionIndices: [],
@@ -435,6 +431,7 @@
         let studentActiveTab = 'watch';
         let remainingSeconds = 60;
         let shotTimerInterval = null;
+        let roundCountdownInterval = null;
 
         function ensurePointsDefaults() {
             studentsList.forEach((s, idx) => {
@@ -467,6 +464,26 @@
             }
         }
 
+        function formatRemainingRoundTime() {
+            if (!state.roundEndTimestamp || state.roundEndTimestamp <= Date.now()) {
+                return `${state.roundDurationHours || 24} ساعة (بانتظار بدء العد للجولة)`;
+            }
+            const diffMs = Math.max(0, state.roundEndTimestamp - Date.now());
+            const totalSecs = Math.floor(diffMs / 1000);
+            const hrs = Math.floor(totalSecs / 3600);
+            const mins = Math.floor((totalSecs % 3600) / 60);
+            const secs = totalSecs % 60;
+            return `${hrs}س : ${mins < 10 ? '0' : ''}${mins}د : ${secs < 10 ? '0' : ''}${secs}ث`;
+        }
+
+        function startRoundCountdownTicker() {
+            if (roundCountdownInterval) clearInterval(roundCountdownInterval);
+            roundCountdownInterval = setInterval(() => {
+                const el = document.getElementById('round-duration-countdown');
+                if (el) el.innerText = formatRemainingRoundTime();
+            }, 1000);
+        }
+
         function playGoalCelebrationAudioAndVisuals() {
             try {
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -481,23 +498,6 @@
                     osc.start(now + idx * 0.12);
                     osc.stop(now + idx * 0.12 + 0.4);
                 });
-
-                for (let i = 0; i < 20; i++) {
-                    const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
-                    const output = noiseBuffer.getChannelData(0);
-                    for (let j = 0; j < noiseBuffer.length; j++) { output[j] = Math.random() * 2 - 1; }
-                    const whiteNoise = audioCtx.createBufferSource();
-                    whiteNoise.buffer = noiseBuffer;
-                    const filter = audioCtx.createBiquadFilter();
-                    filter.type = 'bandpass';
-                    filter.frequency.value = 1200;
-                    const gain = audioCtx.createGain();
-                    const startTime = audioCtx.currentTime + i * 0.05 + Math.random() * 0.02;
-                    gain.gain.setValueAtTime(0.5, startTime);
-                    gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.08);
-                    whiteNoise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-                    whiteNoise.start(startTime);
-                }
             } catch(e) {}
 
             try {
@@ -564,6 +564,11 @@
                     if (Array.isArray(data.teams)) state.teams = data.teams;
                     state.studentAssignments = data.studentAssignments || {};
                     state.studentResults = data.studentResults || {};
+                    if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 1;
+                    if (data.currentChampionshipRound) state.currentChampionshipRound = Number(data.currentChampionshipRound) || 1;
+                    if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 1;
+                    if (data.roundDurationHours) state.roundDurationHours = Number(data.roundDurationHours) || 24;
+                    if (data.roundEndTimestamp) state.roundEndTimestamp = Number(data.roundEndTimestamp) || 0;
                     if (data.selectedSubjectFilter) state.selectedSubjectFilter = data.selectedSubjectFilter;
                     state.selectedQuestionIndices = Array.isArray(data.selectedQuestionIndices) ? data.selectedQuestionIndices : [];
                     state.usedQuestionIndices = Array.isArray(data.usedQuestionIndices) ? data.usedQuestionIndices : [];
@@ -664,6 +669,11 @@
                 teams: state.teams,
                 studentAssignments: state.studentAssignments,
                 studentResults: state.studentResults,
+                totalChampionshipRounds: state.totalChampionshipRounds,
+                currentChampionshipRound: state.currentChampionshipRound,
+                questionsPerRoundCount: state.questionsPerRoundCount,
+                roundDurationHours: state.roundDurationHours,
+                roundEndTimestamp: state.roundEndTimestamp,
                 selectedSubjectFilter: state.selectedSubjectFilter,
                 selectedQuestionIndices: state.selectedQuestionIndices,
                 usedQuestionIndices: state.usedQuestionIndices,
@@ -686,9 +696,7 @@
             };
             penaltyRef.set(payload).then(() => {
                 if (successMsg) showToast(successMsg);
-            }).catch((err) => {
-                alert("⚠️ تعذر الحفظ السحابي: " + err.message);
-            });
+            }).catch(() => {});
         }
 
         function updateCurrentViewFromState() {
@@ -897,6 +905,125 @@
             pushStateToCloud(state.isPointsLive ? "🟢 تم فتح بطولة جمع النقاط للاعبين!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
+        // النقاط الثلاث المطلوبة للمعلم:
+        // 1) تحديد الجولات (من جولة واحدة إلى 15 جولة)
+        // 2) تحديد عدد الأسئلة في الجولة الواحدة (من سؤال واحد إلى 5 أسئلة)
+        // 3) تحديد وقت لكل جولة (مثل 24 ساعة أو 48 ساعة أو غيرها)
+        function buildRoundsQuestionsAndDurationBox() {
+            let roundsOptionsHtml = '';
+            for (let r = 1; r <= 15; r++) {
+                const txt = r === 1 ? 'جولة واحدة (1)' : `${r} جولات`;
+                roundsOptionsHtml += `<option value="${r}" ${Number(state.totalChampionshipRounds) === r ? 'selected' : ''}>${txt}</option>`;
+            }
+
+            let activeRoundOptionsHtml = '';
+            for (let ar = 1; ar <= Number(state.totalChampionshipRounds || 1); ar++) {
+                activeRoundOptionsHtml += `<option value="${ar}" ${Number(state.currentChampionshipRound) === ar ? 'selected' : ''}>الجولة (${ar}) من (${state.totalChampionshipRounds})</option>`;
+            }
+
+            let qPerRoundHtml = '';
+            for (let qn = 1; qn <= 5; qn++) {
+                const qTxt = qn === 1 ? 'سؤال واحد في الجولة (1)' : qn === 2 ? 'سؤالان في الجولة (2)' : `${qn} أسئلة في الجولة`;
+                qPerRoundHtml += `<option value="${qn}" ${Number(state.questionsPerRoundCount) === qn ? 'selected' : ''}>${qTxt}</option>`;
+            }
+
+            const durationChoices = [1, 6, 12, 24, 48, 72];
+            const durationOptionsHtml = durationChoices.map(h => {
+                const label = h === 24 ? '24 ساعة (يوم كامل)' : h === 48 ? '48 ساعة (يومان)' : `${h} ${h === 1 ? 'ساعة' : 'ساعات'}`;
+                return `<option value="${h}" ${Number(state.roundDurationHours) === h ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+
+            return `
+                <div class="bg-amber-950/35 p-3 rounded-2xl border-2 border-amber-400/50 space-y-2.5">
+                    <div class="flex justify-between items-center flex-wrap gap-1">
+                        <h3 class="text-xs font-black text-amber-300">⏳ إعدادات الجولات والأسئلة ووقت الجولة (في لوحة المعلم):</h3>
+                        <span class="bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full text-[11px] font-black">
+                            الجولة ${state.currentChampionshipRound} / ${state.totalChampionshipRounds} • ${state.questionsPerRoundCount} سؤال • ${state.roundDurationHours}س
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[11px] text-purple-200 block mb-1">1️⃣ تحديد عدد الجولات (1 إلى 15 جولة):</label>
+                            <select id="cfg-total-rounds" onchange="setChampionshipRoundsCount(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
+                                ${roundsOptionsHtml}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-purple-200 block mb-1">الجولة الحالية النشطة:</label>
+                            <select id="cfg-current-round" onchange="setActiveChampionshipRound(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
+                                ${activeRoundOptionsHtml}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-purple-200 block mb-1">2️⃣ عدد الأسئلة في الجولة الواحدة (1 إلى 5 أسئلة):</label>
+                            <select id="cfg-q-per-round" onchange="setQuestionsPerRound(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
+                                ${qPerRoundHtml}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-purple-200 block mb-1">3️⃣ تحديد وقت الجولة (24 ساعة / 48 ساعة...):</label>
+                            <select id="cfg-round-duration" onchange="setRoundDurationHours(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
+                                ${durationOptionsHtml}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-amber-400/35 rounded-xl p-2 flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <div>
+                            <span class="text-purple-200 font-bold">مؤقت الجولة الحالية: </span>
+                            <span id="round-duration-countdown" class="text-amber-300 font-black">${formatRemainingRoundTime()}</span>
+                        </div>
+                        <button type="button" onclick="startOrRestartRoundClock()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+                            ⏱️ بدء / تجديد وقت الجولة (${state.roundDurationHours}س)
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setChampionshipRoundsCount(val) {
+            state.totalChampionshipRounds = Math.min(15, Math.max(1, parseInt(val) || 1));
+            if (state.currentChampionshipRound > state.totalChampionshipRounds) {
+                state.currentChampionshipRound = state.totalChampionshipRounds;
+            }
+            if (state.teacherMode === 'points') renderPointsTeacherMode();
+            else renderTeacherDashboard();
+            pushStateToCloud(`🏁 تم تحديد عدد الجولات: (${state.totalChampionshipRounds}) جولة!`);
+        }
+
+        function setActiveChampionshipRound(val) {
+            state.currentChampionshipRound = Math.min(state.totalChampionshipRounds, Math.max(1, parseInt(val) || 1));
+            state.pointsRoundNumber = state.currentChampionshipRound;
+            if (state.teacherMode === 'points') renderPointsTeacherMode();
+            else renderTeacherDashboard();
+            pushStateToCloud(`📍 تم الانتقال إلى الجولة (${state.currentChampionshipRound})!`);
+        }
+
+        function setQuestionsPerRound(val) {
+            state.questionsPerRoundCount = Math.min(5, Math.max(1, parseInt(val) || 1));
+            if (state.teacherMode === 'points') renderPointsTeacherMode();
+            else renderTeacherDashboard();
+            pushStateToCloud(`❓ تم تحديد عدد الأسئلة في الجولة الواحدة: (${state.questionsPerRoundCount})!`);
+        }
+
+        function setRoundDurationHours(val) {
+            state.roundDurationHours = parseInt(val) || 24;
+            if (state.roundEndTimestamp && state.roundEndTimestamp > Date.now()) {
+                state.roundEndTimestamp = Date.now() + (state.roundDurationHours * 3600 * 1000);
+            }
+            if (state.teacherMode === 'points') renderPointsTeacherMode();
+            else renderTeacherDashboard();
+            startRoundCountdownTicker();
+            pushStateToCloud(`⏳ تم تحديد مدة الجولة: (${state.roundDurationHours}) ساعة!`);
+        }
+
+        function startOrRestartRoundClock() {
+            state.roundEndTimestamp = Date.now() + ((Number(state.roundDurationHours) || 24) * 3600 * 1000);
+            startRoundCountdownTicker();
+            pushStateToCloud(`⏱️ تم تشغيل مؤقت الجولة لمدة (${state.roundDurationHours}) ساعة!`);
+        }
+
         function buildMiniStudentPreviewHTML() {
             if (state.isTournamentFinished) {
                 let winnerText = "تعادل الفريقان!";
@@ -1081,6 +1208,8 @@
 
                     ${buildModeSwitcherBar()}
 
+                    ${buildRoundsQuestionsAndDurationBox()}
+
                     <!-- الشاشة المصغرة المباشرة -->
                     <div class="bg-[#1b1035] border-2 border-amber-400 rounded-2xl p-2.5 shadow-lg space-y-1.5">
                         <div class="flex justify-between items-center">
@@ -1164,6 +1293,7 @@
                 </div>
             `;
             renderTeamsInputsInTeacher();
+            startRoundCountdownTicker();
         }
 
         function distributeRandomly() {
@@ -1364,7 +1494,7 @@
 
         function updateSelectedQuestionsCounter() {
             const el = document.getElementById('selected-q-count');
-            if (el) el.innerText = `المحدد: ${state.selectedQuestionIndices.length} من ${masterQuestionBank.length}`;
+            if (el) el.innerText = `المحدد: ${state.selectedQuestionIndices.length} من ${masterQuestionBank.length} (${state.questionsPerRoundCount} سؤال/جولة)`;
         }
 
         function saveTeamSettings() {
@@ -1380,6 +1510,14 @@
             if (subjEl) state.selectedSubjectFilter = subjEl.value;
             const kicksEl = document.getElementById('cfg-kicks');
             if (kicksEl) state.totalKicksPerTeam = parseInt(kicksEl.value) || 5;
+            const totalRoundsEl = document.getElementById('cfg-total-rounds');
+            if (totalRoundsEl) state.totalChampionshipRounds = parseInt(totalRoundsEl.value) || 1;
+            const curRoundEl = document.getElementById('cfg-current-round');
+            if (curRoundEl) state.currentChampionshipRound = parseInt(curRoundEl.value) || 1;
+            const qPerRoundEl = document.getElementById('cfg-q-per-round');
+            if (qPerRoundEl) state.questionsPerRoundCount = parseInt(qPerRoundEl.value) || 1;
+            const durEl = document.getElementById('cfg-round-duration');
+            if (durEl) state.roundDurationHours = parseInt(durEl.value) || 24;
             pushStateToCloud("📡 تم حفظ وتعميم كافة الإعدادات والأسئلة سحابياً لجميع اللاعبين!");
             renderTeacherDashboard();
         }
@@ -1454,7 +1592,10 @@
             state.activeTeamId = pendingTeamId;
             state.isShootingOpen = true;
             state.isTournamentFinished = false;
-            state.lastShotResult = `⏳ بانتظار تسديدة البطل (${pendingShooter})...`;
+            if (!state.roundEndTimestamp || state.roundEndTimestamp <= Date.now()) {
+                state.roundEndTimestamp = Date.now() + ((Number(state.roundDurationHours) || 24) * 3600 * 1000);
+            }
+            state.lastShotResult = `⏳ بانتظار تسديدة البطل (${pendingShooter}) — الجولة ${state.currentChampionshipRound}/${state.totalChampionshipRounds}...`;
 
             let availablePool = masterQuestionBank;
             if (state.selectedQuestionIndices.length > 0) {
@@ -1493,6 +1634,8 @@
             state.activeShooter = '';
             state.studentResults = {};
             state.usedQuestionIndices = [];
+            state.currentChampionshipRound = 1;
+            state.roundEndTimestamp = Date.now() + ((Number(state.roundDurationHours) || 24) * 3600 * 1000);
             state.isTournamentFinished = false;
             state.isGameLive = true;
             state.lastShotResult = '🟢 تم تصفير النتائج وبدء الجولة الجديدة الآن!';
@@ -1638,7 +1781,7 @@
                     <div class="p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/15">
                         <h4 class="font-black text-xs text-amber-300">⭐ بطولة صف ثالث ابتدائي القائمة على جمع النقاط</h4>
                         <p class="text-xl font-black text-white mt-1">هدف: ${state.pointsTarget}</p>
-                        <p class="text-[11px] text-emerald-300 mt-0.5">الجولة رقم: ${state.pointsRoundNumber}</p>
+                        <p class="text-[11px] text-emerald-300 mt-0.5">الجولة: ${state.currentChampionshipRound} / ${state.totalChampionshipRounds} (${state.questionsPerRoundCount} سؤال)</p>
                     </div>
                     <button type="button" onclick="randomizeStudentColors()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">🎨 توزيع ألوان اللاعبين عشوائياً (${teamColorPalette.length} لون)</button>
                 </div>
@@ -1681,6 +1824,8 @@
 
                     ${buildModeSwitcherBar()}
 
+                    ${buildRoundsQuestionsAndDurationBox()}
+
                     <div class="bg-black/45 p-3 rounded-2xl border border-amber-400/40 space-y-2.5">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <div>
@@ -1711,13 +1856,14 @@
                         </div>
 
                         <div class="bg-white text-slate-950 p-3 rounded-xl border-2 border-amber-400 text-xs md:text-sm font-black">
-                            السؤال الحالي للجولة (${state.pointsRoundNumber}): ${state.pointsQuestion.text}
+                            السؤال الحالي للجولة (${state.currentChampionshipRound} / ${state.totalChampionshipRounds} • ${state.questionsPerRoundCount} سؤال/جولة • ${state.roundDurationHours}س): ${state.pointsQuestion.text}
                         </div>
                     </div>
 
                     ${buildPointsMatrixAndLeaderboardHTML(true)}
                 </div>
             `;
+            startRoundCountdownTicker();
         }
 
         function randomizeStudentColors() {
@@ -1779,15 +1925,22 @@
             };
             state.pointsRoundOpen = true;
             state.isPointsLive = true;
+            state.pointsRoundNumber = state.currentChampionshipRound;
+            if (!state.roundEndTimestamp || state.roundEndTimestamp <= Date.now()) {
+                state.roundEndTimestamp = Date.now() + ((Number(state.roundDurationHours) || 24) * 3600 * 1000);
+            }
             state.pointsAnsweredThisRound = {};
             updateLiveStatusBadgeInHeader();
             renderPointsTeacherMode();
-            pushStateToCloud(`🚀 تم إرسال السؤال وفتح الجولة رقم (${state.pointsRoundNumber}) للاعبين!`);
+            pushStateToCloud(`🚀 تم إرسال السؤال وفتح الجولة رقم (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) للاعبين!`);
         }
 
         function closePointsRound() {
             state.pointsRoundOpen = false;
-            state.pointsRoundNumber = Number(state.pointsRoundNumber || 1) + 1;
+            if (state.currentChampionshipRound < state.totalChampionshipRounds) {
+                state.currentChampionshipRound++;
+            }
+            state.pointsRoundNumber = state.currentChampionshipRound;
             renderPointsTeacherMode();
             pushStateToCloud("🔒 تم إغلاق الجولة الحالية!");
         }
@@ -1797,7 +1950,9 @@
             studentsList.forEach(s => { state.studentPoints[s] = 0; });
             state.pointsAnsweredThisRound = {};
             state.pointsRoundOpen = false;
+            state.currentChampionshipRound = 1;
             state.pointsRoundNumber = 1;
+            state.roundEndTimestamp = 0;
             renderPointsTeacherMode();
             pushStateToCloud("🔄 تم تصفير نقاط بطولة جمع النقاط وبدء جولة جديدة!");
         }
@@ -1833,7 +1988,6 @@
                 <div class="space-y-3 text-white relative">
                     <div id="fireworks-container" class="absolute inset-0 pointer-events-none z-50 hidden"></div>
 
-                    <!-- شريط اسم اللاعب وفريقه ولونه -->
                     <div class="border-2 py-2 px-3 rounded-xl text-xs md:text-sm font-black flex justify-between items-center shadow" style="background-color: ${myTeam ? myTeam.color : '#064e3b'}; border-color: #fff;">
                         <span>⚽ البطل: <span class="text-amber-200 underline">${myStudentName}</span> | الفريق: <span class="text-amber-300 font-black">${teamNameBadge}</span></span>
                         <button type="button" onclick="openStudentLoginModal()" class="bg-slate-900/80 hover:bg-slate-900 text-xs px-2.5 py-1 rounded-lg text-amber-200 font-bold cursor-pointer border border-white/30">تعديل</button>
@@ -1845,12 +1999,10 @@
                         <p class="text-[10px] text-purple-200">مراجعة أسئلة إسلامية توحيد فقه ولغتي شاملة أكثر من 100 سؤال</p>
                     </div>
 
-                    <!-- عداد الوقت التنازلي الكبير والبارز للاعب المسدد -->
                     <div id="shot-timer-badge" class="bg-rose-600 border-2 border-yellow-300 text-white font-black py-3 px-4 rounded-2xl text-lg md:text-xl text-center shadow-2xl animate-pulse tracking-wide">
                         ⏱️ الوقت المتبقي: جاهز
                     </div>
 
-                    <!-- الأيقونات: التسديد + المتابعة + متابعة الفرق المنافسة -->
                     <div class="grid grid-cols-1 gap-2.5">
                         <button type="button" id="btn-student-shoot" onclick="switchStudentTab('shoot')" disabled class="w-full bg-slate-800 text-slate-400 py-4 px-4 rounded-2xl text-sm md:text-base font-black cursor-not-allowed shadow-lg border-2 border-white/15">
                             ⏳ أيقونة التسديد (مقفلة حتى يختارك المعلم)
@@ -1863,7 +2015,6 @@
                         </button>
                     </div>
 
-                    <!-- شاشة التسديد -->
                     <div id="pane-student-shoot" class="hidden space-y-3 pt-1">
                         <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-blue-500">
                             <p id="student-q-text" class="text-base md:text-xl font-black leading-relaxed">---</p>
@@ -1873,7 +2024,6 @@
                         </div>
                     </div>
 
-                    <!-- شاشة المتابعة الصفراء -->
                     <div id="pane-student-watch" class="space-y-3 bg-black/55 p-4 rounded-2xl border-2 border-amber-400/50">
                         <h3 id="tournament-status-title" class="text-sm md:text-base font-black text-amber-300">📺 البث المباشر (الشاشة المصغرة)</h3>
                         <div id="student-shared-mini-screen">
@@ -1945,7 +2095,7 @@
 
                     ${state.pointsRoundOpen ? `
                         <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-amber-400 text-center space-y-3">
-                            <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة رقم (${state.pointsRoundNumber}) • الإجابة الصحيحة = +3 نقاط</span>
+                            <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${state.currentChampionshipRound} / ${state.totalChampionshipRounds}) • الإجابة الصحيحة = +3 نقاط</span>
                             <p class="text-base md:text-xl font-black leading-relaxed">${state.pointsQuestion.text}</p>
                             <div class="grid grid-cols-2 gap-3 pt-1">
                                 ${optionsHtml}
