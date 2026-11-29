@@ -419,6 +419,7 @@
             pointsRoundOpen: false,
             pointsRoundNumber: 1,
             pointsQuestion: { text: "في انتظار فتح جولة النقاط من المعلم...", options: ["صح", "خطأ"], correctIndex: 0 },
+            roundQuestionsList: [],
             studentColors: {},
             studentPoints: {},
             pointsAnsweredThisRound: {}
@@ -466,7 +467,7 @@
 
         function formatRemainingRoundTime() {
             if (!state.roundEndTimestamp || state.roundEndTimestamp <= Date.now()) {
-                return `${state.roundDurationHours || 24} ساعة (بانتظار بدء العد للجولة)`;
+                return `${state.roundDurationHours || 24} ساعة (جاهز للبدء)`;
             }
             const diffMs = Math.max(0, state.roundEndTimestamp - Date.now());
             const totalSecs = Math.floor(diffMs / 1000);
@@ -569,6 +570,7 @@
                     if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 1;
                     if (data.roundDurationHours) state.roundDurationHours = Number(data.roundDurationHours) || 24;
                     if (data.roundEndTimestamp) state.roundEndTimestamp = Number(data.roundEndTimestamp) || 0;
+                    if (Array.isArray(data.roundQuestionsList)) state.roundQuestionsList = data.roundQuestionsList;
                     if (data.selectedSubjectFilter) state.selectedSubjectFilter = data.selectedSubjectFilter;
                     state.selectedQuestionIndices = Array.isArray(data.selectedQuestionIndices) ? data.selectedQuestionIndices : [];
                     state.usedQuestionIndices = Array.isArray(data.usedQuestionIndices) ? data.usedQuestionIndices : [];
@@ -674,6 +676,7 @@
                 questionsPerRoundCount: state.questionsPerRoundCount,
                 roundDurationHours: state.roundDurationHours,
                 roundEndTimestamp: state.roundEndTimestamp,
+                roundQuestionsList: state.roundQuestionsList,
                 selectedSubjectFilter: state.selectedSubjectFilter,
                 selectedQuestionIndices: state.selectedQuestionIndices,
                 usedQuestionIndices: state.usedQuestionIndices,
@@ -906,108 +909,97 @@
         }
 
         // النقاط الثلاث المطلوبة للمعلم:
-        // 1) تحديد الجولات (من جولة واحدة إلى 15 جولة)
-        // 2) تحديد عدد الأسئلة في الجولة الواحدة (من سؤال واحد إلى 5 أسئلة)
-        // 3) تحديد وقت لكل جولة (مثل 24 ساعة أو 48 ساعة أو غيرها)
-        function buildRoundsQuestionsAndDurationBox() {
+        // 1) أيقونة اختيار عدد الجولات (1 إلى 15 جولة) + حساب مجموع النقاط (مثال: 4 جولات × 3 = 12 نقطة، جولتان × 3 = 6 نقاط، الأول يحصل على المركز الأول)
+        // 2) أيقونة وقت محدد لكل جولة (24 ساعة / 48 ساعة / 72 ساعة)
+        // 3) أيقونة تحديد عدد الأسئلة في الجولة الواحدة (1 إلى 5 أسئلة)
+        function buildTeacherThreeIconsPanel() {
             let roundsOptionsHtml = '';
             for (let r = 1; r <= 15; r++) {
-                const txt = r === 1 ? 'جولة واحدة (1)' : `${r} جولات`;
-                roundsOptionsHtml += `<option value="${r}" ${Number(state.totalChampionshipRounds) === r ? 'selected' : ''}>${txt}</option>`;
+                const label = r === 1 ? 'جولة واحدة (1)' : r === 2 ? 'جولتان (2)' : `${r} جولات`;
+                roundsOptionsHtml += `<option value="${r}" ${Number(state.totalChampionshipRounds) === r ? 'selected' : ''}>${label}</option>`;
             }
 
             let activeRoundOptionsHtml = '';
             for (let ar = 1; ar <= Number(state.totalChampionshipRounds || 1); ar++) {
-                activeRoundOptionsHtml += `<option value="${ar}" ${Number(state.currentChampionshipRound) === ar ? 'selected' : ''}>الجولة (${ar}) من (${state.totalChampionshipRounds})</option>`;
+                activeRoundOptionsHtml += `<option value="${ar}" ${Number(state.currentChampionshipRound) === ar ? 'selected' : ''}>الجولة الحالية: ${ar} من ${state.totalChampionshipRounds}</option>`;
             }
 
-            let qPerRoundHtml = '';
-            for (let qn = 1; qn <= 5; qn++) {
-                const qTxt = qn === 1 ? 'سؤال واحد في الجولة (1)' : qn === 2 ? 'سؤالان في الجولة (2)' : `${qn} أسئلة في الجولة`;
-                qPerRoundHtml += `<option value="${qn}" ${Number(state.questionsPerRoundCount) === qn ? 'selected' : ''}>${qTxt}</option>`;
-            }
-
-            const durationChoices = [1, 6, 12, 24, 48, 72];
-            const durationOptionsHtml = durationChoices.map(h => {
-                const label = h === 24 ? '24 ساعة (يوم كامل)' : h === 48 ? '48 ساعة (يومان)' : `${h} ${h === 1 ? 'ساعة' : 'ساعات'}`;
-                return `<option value="${h}" ${Number(state.roundDurationHours) === h ? 'selected' : ''}>${label}</option>`;
-            }).join('');
+            const maxRoundsPoints = (Number(state.totalChampionshipRounds) || 1) * 3;
+            const { first } = getPointsLeaderGapInfo();
 
             return `
-                <div class="bg-amber-950/35 p-3 rounded-2xl border-2 border-amber-400/50 space-y-2.5">
-                    <div class="flex justify-between items-center flex-wrap gap-1">
-                        <h3 class="text-xs font-black text-amber-300">⏳ إعدادات الجولات والأسئلة ووقت الجولة (في لوحة المعلم):</h3>
-                        <span class="bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full text-[11px] font-black">
-                            الجولة ${state.currentChampionshipRound} / ${state.totalChampionshipRounds} • ${state.questionsPerRoundCount} سؤال • ${state.roundDurationHours}س
+                <div class="bg-amber-950/35 border-2 border-amber-400/55 rounded-2xl p-3 space-y-2.5 text-right">
+                    <div class="flex justify-between items-center flex-wrap gap-1.5">
+                        <span class="text-xs font-black text-amber-300">🎛️ أدوات الجولات والوقت والأسئلة (لوحة تحكم المعلم):</span>
+                        <span class="bg-emerald-950 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full text-[11px] font-black">
+                            مجموع الجولات (${state.totalChampionshipRounds}) = ${maxRoundsPoints} نقطة كحد أقصى
                         </span>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <div>
-                            <label class="text-[11px] text-purple-200 block mb-1">1️⃣ تحديد عدد الجولات (1 إلى 15 جولة):</label>
-                            <select id="cfg-total-rounds" onchange="setChampionshipRoundsCount(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                        <!-- الأيقونة 1: اختيار عدد الجولات (من 1 إلى 15) -->
+                        <div class="bg-slate-950/90 border border-amber-400/40 rounded-xl p-2 space-y-1">
+                            <label class="text-[11px] font-black text-amber-300 block">🔁 1. اختيار عدد الجولات (1 - 15):</label>
+                            <select id="icon-rounds-select" onchange="onChangeRoundsCountIcon(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-lg p-2 text-xs font-bold text-white cursor-pointer">
                                 ${roundsOptionsHtml}
                             </select>
-                        </div>
-                        <div>
-                            <label class="text-[11px] text-purple-200 block mb-1">الجولة الحالية النشطة:</label>
-                            <select id="cfg-current-round" onchange="setActiveChampionshipRound(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
+                            <select id="icon-active-round-select" onchange="onChangeActiveRoundIcon(this.value)" class="w-full bg-slate-900 border border-white/15 rounded-lg p-1.5 text-[11px] font-bold text-emerald-300 cursor-pointer">
                                 ${activeRoundOptionsHtml}
                             </select>
                         </div>
-                        <div>
-                            <label class="text-[11px] text-purple-200 block mb-1">2️⃣ عدد الأسئلة في الجولة الواحدة (1 إلى 5 أسئلة):</label>
-                            <select id="cfg-q-per-round" onchange="setQuestionsPerRound(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
-                                ${qPerRoundHtml}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-[11px] text-purple-200 block mb-1">3️⃣ تحديد وقت الجولة (24 ساعة / 48 ساعة...):</label>
-                            <select id="cfg-round-duration" onchange="setRoundDurationHours(this.value)" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-white">
-                                ${durationOptionsHtml}
-                            </select>
-                        </div>
-                    </div>
 
-                    <div class="bg-slate-950/90 border border-amber-400/35 rounded-xl p-2 flex flex-wrap justify-between items-center gap-2 text-xs">
-                        <div>
-                            <span class="text-purple-200 font-bold">مؤقت الجولة الحالية: </span>
-                            <span id="round-duration-countdown" class="text-amber-300 font-black">${formatRemainingRoundTime()}</span>
+                        <!-- الأيقونة 2: وقت محدد لكل جولة (24 ساعة / 48 ساعة / 72 ساعة) -->
+                        <div class="bg-slate-950/90 border border-sky-400/40 rounded-xl p-2 space-y-1">
+                            <label class="text-[11px] font-black text-sky-300 block">⏰ 2. وقت محدد لكل جولة:</label>
+                            <select id="icon-duration-select" onchange="onChangeRoundDurationIcon(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-lg p-2 text-xs font-bold text-white cursor-pointer">
+                                <option value="24" ${Number(state.roundDurationHours) === 24 ? 'selected' : ''}>24 ساعة لكل جولة</option>
+                                <option value="48" ${Number(state.roundDurationHours) === 48 ? 'selected' : ''}>48 ساعة لكل جولة</option>
+                                <option value="72" ${Number(state.roundDurationHours) === 72 ? 'selected' : ''}>72 ساعة لكل جولة</option>
+                            </select>
+                            <div class="flex items-center justify-between bg-slate-900/90 rounded-lg px-2 py-1 text-[11px]">
+                                <span id="round-duration-countdown" class="font-black text-amber-300">${formatRemainingRoundTime()}</span>
+                                <button type="button" onclick="restartRoundClockNow()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-2 py-0.5 rounded text-[10px] cursor-pointer">بدء الوقت</button>
+                            </div>
                         </div>
-                        <button type="button" onclick="startOrRestartRoundClock()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs cursor-pointer">
-                            ⏱️ بدء / تجديد وقت الجولة (${state.roundDurationHours}س)
-                        </button>
+
+                        <!-- الأيقونة 3: تحديد عدد الأسئلة في الجولة الواحدة (سؤال، سؤالين، 3، 4، 5) -->
+                        <div class="bg-slate-950/90 border border-emerald-400/40 rounded-xl p-2 space-y-1">
+                            <label class="text-[11px] font-black text-emerald-300 block">❓ 3. أسئلة الجولة الواحدة (1 - 5):</label>
+                            <select id="icon-qperround-select" onchange="onChangeQuestionsPerRoundIcon(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-lg p-2 text-xs font-bold text-white cursor-pointer">
+                                <option value="1" ${Number(state.questionsPerRoundCount) === 1 ? 'selected' : ''}>سؤال واحد (1) في الجولة</option>
+                                <option value="2" ${Number(state.questionsPerRoundCount) === 2 ? 'selected' : ''}>سؤالان (2) في الجولة</option>
+                                <option value="3" ${Number(state.questionsPerRoundCount) === 3 ? 'selected' : ''}>3 أسئلة في الجولة</option>
+                                <option value="4" ${Number(state.questionsPerRoundCount) === 4 ? 'selected' : ''}>4 أسئلة في الجولة</option>
+                                <option value="5" ${Number(state.questionsPerRoundCount) === 5 ? 'selected' : ''}>5 أسئلة في الجولة</option>
+                            </select>
+                            <div class="text-[10px] text-purple-200 font-bold px-1">
+                                الأول حالياً: <span class="text-amber-300">${first.name}</span> (${first.pts} ن)
+                            </div>
+                        </div>
                     </div>
                 </div>
             `;
         }
 
-        function setChampionshipRoundsCount(val) {
+        function onChangeRoundsCountIcon(val) {
             state.totalChampionshipRounds = Math.min(15, Math.max(1, parseInt(val) || 1));
             if (state.currentChampionshipRound > state.totalChampionshipRounds) {
                 state.currentChampionshipRound = state.totalChampionshipRounds;
             }
             if (state.teacherMode === 'points') renderPointsTeacherMode();
             else renderTeacherDashboard();
-            pushStateToCloud(`🏁 تم تحديد عدد الجولات: (${state.totalChampionshipRounds}) جولة!`);
+            pushStateToCloud(`🔁 تم اختيار عدد الجولات: (${state.totalChampionshipRounds}) جولة!`);
         }
 
-        function setActiveChampionshipRound(val) {
+        function onChangeActiveRoundIcon(val) {
             state.currentChampionshipRound = Math.min(state.totalChampionshipRounds, Math.max(1, parseInt(val) || 1));
             state.pointsRoundNumber = state.currentChampionshipRound;
             if (state.teacherMode === 'points') renderPointsTeacherMode();
             else renderTeacherDashboard();
-            pushStateToCloud(`📍 تم الانتقال إلى الجولة (${state.currentChampionshipRound})!`);
+            pushStateToCloud(`📍 تم تحديد الجولة الحالية رقم (${state.currentChampionshipRound})!`);
         }
 
-        function setQuestionsPerRound(val) {
-            state.questionsPerRoundCount = Math.min(5, Math.max(1, parseInt(val) || 1));
-            if (state.teacherMode === 'points') renderPointsTeacherMode();
-            else renderTeacherDashboard();
-            pushStateToCloud(`❓ تم تحديد عدد الأسئلة في الجولة الواحدة: (${state.questionsPerRoundCount})!`);
-        }
-
-        function setRoundDurationHours(val) {
+        function onChangeRoundDurationIcon(val) {
             state.roundDurationHours = parseInt(val) || 24;
             if (state.roundEndTimestamp && state.roundEndTimestamp > Date.now()) {
                 state.roundEndTimestamp = Date.now() + (state.roundDurationHours * 3600 * 1000);
@@ -1015,13 +1007,20 @@
             if (state.teacherMode === 'points') renderPointsTeacherMode();
             else renderTeacherDashboard();
             startRoundCountdownTicker();
-            pushStateToCloud(`⏳ تم تحديد مدة الجولة: (${state.roundDurationHours}) ساعة!`);
+            pushStateToCloud(`⏰ تم تحديد وقت الجولة: (${state.roundDurationHours}) ساعة!`);
         }
 
-        function startOrRestartRoundClock() {
+        function restartRoundClockNow() {
             state.roundEndTimestamp = Date.now() + ((Number(state.roundDurationHours) || 24) * 3600 * 1000);
             startRoundCountdownTicker();
-            pushStateToCloud(`⏱️ تم تشغيل مؤقت الجولة لمدة (${state.roundDurationHours}) ساعة!`);
+            pushStateToCloud(`⏱️ تم بدء عداد الجولة لمدة (${state.roundDurationHours}) ساعة!`);
+        }
+
+        function onChangeQuestionsPerRoundIcon(val) {
+            state.questionsPerRoundCount = Math.min(5, Math.max(1, parseInt(val) || 1));
+            if (state.teacherMode === 'points') renderPointsTeacherMode();
+            else renderTeacherDashboard();
+            pushStateToCloud(`❓ تم تحديد عدد الأسئلة في الجولة الواحدة: (${state.questionsPerRoundCount})!`);
         }
 
         function buildMiniStudentPreviewHTML() {
@@ -1208,7 +1207,7 @@
 
                     ${buildModeSwitcherBar()}
 
-                    ${buildRoundsQuestionsAndDurationBox()}
+                    ${buildTeacherThreeIconsPanel()}
 
                     <!-- الشاشة المصغرة المباشرة -->
                     <div class="bg-[#1b1035] border-2 border-amber-400 rounded-2xl p-2.5 shadow-lg space-y-1.5">
@@ -1510,14 +1509,12 @@
             if (subjEl) state.selectedSubjectFilter = subjEl.value;
             const kicksEl = document.getElementById('cfg-kicks');
             if (kicksEl) state.totalKicksPerTeam = parseInt(kicksEl.value) || 5;
-            const totalRoundsEl = document.getElementById('cfg-total-rounds');
-            if (totalRoundsEl) state.totalChampionshipRounds = parseInt(totalRoundsEl.value) || 1;
-            const curRoundEl = document.getElementById('cfg-current-round');
-            if (curRoundEl) state.currentChampionshipRound = parseInt(curRoundEl.value) || 1;
-            const qPerRoundEl = document.getElementById('cfg-q-per-round');
-            if (qPerRoundEl) state.questionsPerRoundCount = parseInt(qPerRoundEl.value) || 1;
-            const durEl = document.getElementById('cfg-round-duration');
-            if (durEl) state.roundDurationHours = parseInt(durEl.value) || 24;
+            const rSel = document.getElementById('icon-rounds-select');
+            if (rSel) state.totalChampionshipRounds = parseInt(rSel.value) || 1;
+            const dSel = document.getElementById('icon-duration-select');
+            if (dSel) state.roundDurationHours = parseInt(dSel.value) || 24;
+            const qSel = document.getElementById('icon-qperround-select');
+            if (qSel) state.questionsPerRoundCount = parseInt(qSel.value) || 1;
             pushStateToCloud("📡 تم حفظ وتعميم كافة الإعدادات والأسئلة سحابياً لجميع اللاعبين!");
             renderTeacherDashboard();
         }
@@ -1688,16 +1685,17 @@
         function buildPointsMatrixAndLeaderboardHTML(isTeacherView = false) {
             ensurePointsDefaults();
             const { ranked, first, second, gap, achievedSixGap } = getPointsLeaderGapInfo();
+            const roundsMaxPts = (Number(state.totalChampionshipRounds) || 1) * 3;
 
             const gapBanner = achievedSixGap
                 ? `<div class="bg-amber-500/25 border-2 border-amber-300 rounded-2xl p-2.5 text-center animate-pulse">
                     <p class="text-xs md:text-sm font-black text-amber-200">
-                        🏆 تحقق الفارق الحاسم (6 نقاط أو أكثر)! المتصدر: <span class="underline text-white">${first.name}</span> (${first.pts} نقطة) بفارق <span class="text-yellow-300">${gap}</span> عن ${second.name} (${second.pts} نقطة)
+                        🏆 تحقق الفارق الحاسم (6 نقاط أو أكثر)! المركز الأول: <span class="underline text-white">${first.name}</span> (${first.pts} نقطة) بفارق <span class="text-yellow-300">${gap}</span> عن ${second.name} (${second.pts} نقطة)
                     </p>
                    </div>`
                 : `<div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center">
                     <p class="text-xs font-bold text-emerald-300">
-                        📏 الفارق الحالي بين الأول (${first.name}: ${first.pts}) والثاني (${second.name}: ${second.pts}) هو: <span class="text-amber-300 font-black">${gap}</span> نقاط (يُحسم التقدم عند فارق 6 نقاط فأكثر)
+                        🏅 المركز الأول حالياً: <span class="text-amber-300 font-black">${first.name} (${first.pts} ن)</span> • الفارق عن الثاني (${second.name}: ${second.pts}) هو <span class="text-amber-300 font-black">${gap}</span> نقاط • مجموع الجولات (${state.totalChampionshipRounds}): <span class="text-sky-300 font-black">${roundsMaxPts}</span> نقطة
                     </p>
                    </div>`;
 
@@ -1781,7 +1779,7 @@
                     <div class="p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/15">
                         <h4 class="font-black text-xs text-amber-300">⭐ بطولة صف ثالث ابتدائي القائمة على جمع النقاط</h4>
                         <p class="text-xl font-black text-white mt-1">هدف: ${state.pointsTarget}</p>
-                        <p class="text-[11px] text-emerald-300 mt-0.5">الجولة: ${state.currentChampionshipRound} / ${state.totalChampionshipRounds} (${state.questionsPerRoundCount} سؤال)</p>
+                        <p class="text-[11px] text-emerald-300 mt-0.5">الجولات: ${state.currentChampionshipRound}/${state.totalChampionshipRounds} • أسئلة/جولة: ${state.questionsPerRoundCount} • مدة: ${state.roundDurationHours}س</p>
                     </div>
                     <button type="button" onclick="randomizeStudentColors()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">🎨 توزيع ألوان اللاعبين عشوائياً (${teamColorPalette.length} لون)</button>
                 </div>
@@ -1798,9 +1796,13 @@
             `;
 
             let targetOptionsHtml = '';
-            for (let p = 21; p <= 45; p += 3) {
+            for (let p = 6; p <= 45; p += 3) {
                 targetOptionsHtml += `<option value="${p}" ${state.pointsTarget == p ? 'selected' : ''}>${p} نقطة (مضاعفات 3)</option>`;
             }
+
+            const roundQuestionsPreview = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0)
+                ? state.roundQuestionsList.map((rq, i) => `<div class="text-xs font-bold text-slate-900 border-t border-amber-300/60 pt-1 mt-1">سؤال ${i+1}: ${rq.text}</div>`).join('')
+                : '';
 
             const box = document.getElementById('app-center');
             box.style.backgroundColor = '#11221c';
@@ -1824,7 +1826,7 @@
 
                     ${buildModeSwitcherBar()}
 
-                    ${buildRoundsQuestionsAndDurationBox()}
+                    ${buildTeacherThreeIconsPanel()}
 
                     <div class="bg-black/45 p-3 rounded-2xl border border-amber-400/40 space-y-2.5">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -1848,7 +1850,7 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
                             <button type="button" onclick="openPointsRoundWithQuestion()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 px-3 rounded-xl text-xs shadow-lg border border-emerald-200 cursor-pointer">
-                                🚀 إرسال سؤال وفتح الجولة للاعبين
+                                🚀 إرسال أسئلة الجولة (${state.questionsPerRoundCount}) وفتح الجولة للاعبين
                             </button>
                             <button type="button" onclick="closePointsRound()" class="bg-rose-700 hover:bg-rose-600 text-white font-black py-3 px-3 rounded-xl text-xs shadow cursor-pointer">
                                 🔒 إغلاق الجولة الحالية
@@ -1857,6 +1859,7 @@
 
                         <div class="bg-white text-slate-950 p-3 rounded-xl border-2 border-amber-400 text-xs md:text-sm font-black">
                             السؤال الحالي للجولة (${state.currentChampionshipRound} / ${state.totalChampionshipRounds} • ${state.questionsPerRoundCount} سؤال/جولة • ${state.roundDurationHours}س): ${state.pointsQuestion.text}
+                            ${roundQuestionsPreview}
                         </div>
                     </div>
 
@@ -1911,18 +1914,29 @@
             });
             if (unUsed.length === 0) {
                 state.usedQuestionIndices = [];
-                unUsed = availablePool;
+                unUsed = [...availablePool];
             }
 
-            const chosenQ = unUsed[Math.floor(Math.random() * unUsed.length)];
-            const mIdx = masterQuestionBank.indexOf(chosenQ);
-            if (mIdx !== -1) state.usedQuestionIndices.push(mIdx);
+            const countWanted = Math.min(5, Math.max(1, Number(state.questionsPerRoundCount) || 1));
+            const pickedList = [];
+            const tempPool = [...unUsed];
+            for (let c = 0; c < countWanted && tempPool.length > 0; c++) {
+                const rIdx = Math.floor(Math.random() * tempPool.length);
+                const item = tempPool.splice(rIdx, 1)[0];
+                pickedList.push({
+                    text: item.text,
+                    options: [...item.options],
+                    correctIndex: Number(item.correctIndex)
+                });
+                const mIdx = masterQuestionBank.indexOf(item);
+                if (mIdx !== -1 && !state.usedQuestionIndices.includes(mIdx)) {
+                    state.usedQuestionIndices.push(mIdx);
+                }
+            }
 
-            state.pointsQuestion = {
-                text: chosenQ.text,
-                options: [...chosenQ.options],
-                correctIndex: Number(chosenQ.correctIndex)
-            };
+            const primaryQ = pickedList[0] || { text: "سؤال الجولة", options: ["صح", "خطأ"], correctIndex: 0 };
+            state.roundQuestionsList = pickedList;
+            state.pointsQuestion = primaryQ;
             state.pointsRoundOpen = true;
             state.isPointsLive = true;
             state.pointsRoundNumber = state.currentChampionshipRound;
@@ -1932,7 +1946,7 @@
             state.pointsAnsweredThisRound = {};
             updateLiveStatusBadgeInHeader();
             renderPointsTeacherMode();
-            pushStateToCloud(`🚀 تم إرسال السؤال وفتح الجولة رقم (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) للاعبين!`);
+            pushStateToCloud(`🚀 تم إرسال (${pickedList.length}) أسئلة وفتح الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) للاعبين!`);
         }
 
         function closePointsRound() {
@@ -1952,6 +1966,7 @@
             state.pointsRoundOpen = false;
             state.currentChampionshipRound = 1;
             state.pointsRoundNumber = 1;
+            state.roundQuestionsList = [];
             state.roundEndTimestamp = 0;
             renderPointsTeacherMode();
             pushStateToCloud("🔄 تم تصفير نقاط بطولة جمع النقاط وبدء جولة جديدة!");
