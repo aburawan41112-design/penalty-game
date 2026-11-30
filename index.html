@@ -428,6 +428,7 @@
         let state = {
             view: 'home',
             isPointsLive: false,
+            isPenaltyLive: false,
             totalChampionshipRounds: 6,
             currentChampionshipRound: 1,
             questionsPerRoundCount: 2,
@@ -456,6 +457,7 @@
             penaltyScoreA: 0,
             penaltyScoreB: 0,
             penaltyRound: 1,
+            penaltyTargetGoals: 5,
             penaltyCurrentQuestion: null
         };
 
@@ -498,6 +500,7 @@
             }
             if (!state.roundStartTimeLabel) state.roundStartTimeLabel = "12:00 ص";
             if (!state.roundEndTimeLabel) state.roundEndTimeLabel = "11:59 م";
+            if (!state.penaltyTargetGoals) state.penaltyTargetGoals = 5;
             syncPointsRuleForActiveRound();
         }
 
@@ -526,9 +529,9 @@
         function updateLiveStatusBadgeInHeader() {
             const badge = document.getElementById('global-live-status-badge');
             if (!badge) return;
-            if (state.isPointsLive) {
+            if (state.isPointsLive || state.isPenaltyLive) {
                 badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 مباشر (بطولة جمع النقاط مفتوحة)";
+                badge.innerText = state.isPointsLive ? "🟢 مباشر (بطولة جمع النقاط مفتوحة)" : "🟢 مباشر (ركلات الترجيح مفتوحة)";
             } else {
                 badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow";
                 badge.innerText = "🔴 المعلم مغلق اللعبة";
@@ -590,6 +593,7 @@
                     }));
                 }
                 if (typeof data.isPointsLive === 'boolean') state.isPointsLive = data.isPointsLive;
+                if (typeof data.isPenaltyLive === 'boolean') state.isPenaltyLive = data.isPenaltyLive;
                 if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 6;
                 if (data.currentChampionshipRound) state.currentChampionshipRound = Number(data.currentChampionshipRound) || 1;
                 if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 2;
@@ -621,6 +625,7 @@
                 if (typeof data.penaltyScoreA === 'number') state.penaltyScoreA = data.penaltyScoreA;
                 if (typeof data.penaltyScoreB === 'number') state.penaltyScoreB = data.penaltyScoreB;
                 if (typeof data.penaltyRound === 'number') state.penaltyRound = data.penaltyRound;
+                if (typeof data.penaltyTargetGoals === 'number') state.penaltyTargetGoals = data.penaltyTargetGoals;
                 if (data.penaltyCurrentQuestion) state.penaltyCurrentQuestion = data.penaltyCurrentQuestion;
                 state.studentColors = data.studentColors || {};
                 state.studentPoints = data.studentPoints || {};
@@ -630,6 +635,7 @@
                 updateLiveStatusBadgeInHeader();
                 if (state.view === 'home') renderHome();
                 else if (state.view === 'teacher') renderPointsTeacherMode();
+                else if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
                 else if (state.view === 'student') renderStudentPointsArena();
                 else if (state.view === 'penalty') renderPenaltyArena();
             }, () => {});
@@ -640,6 +646,7 @@
             const payload = {
                 customMasterQuestionBank: masterQuestionBank,
                 isPointsLive: state.isPointsLive,
+                isPenaltyLive: state.isPenaltyLive,
                 totalChampionshipRounds: state.totalChampionshipRounds,
                 currentChampionshipRound: state.currentChampionshipRound,
                 questionsPerRoundCount: state.questionsPerRoundCount,
@@ -668,6 +675,7 @@
                 penaltyScoreA: state.penaltyScoreA,
                 penaltyScoreB: state.penaltyScoreB,
                 penaltyRound: state.penaltyRound,
+                penaltyTargetGoals: state.penaltyTargetGoals,
                 penaltyCurrentQuestion: state.penaltyCurrentQuestion,
                 updatedAt: Date.now()
             };
@@ -692,6 +700,7 @@
             return matched || typedName.trim();
         }
 
+        // شاشة البداية كما كانت تماماً
         function renderHome() {
             state.view = 'home';
             updateLiveStatusBadgeInHeader();
@@ -729,9 +738,6 @@
                     </div>
                     <div class="space-y-3 pt-2 max-w-md mx-auto">
                         ${studentBtnHtml}
-                        <button type="button" onclick="openPenaltyArena()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3.5 px-5 rounded-2xl shadow-xl flex items-center justify-center gap-2 transition cursor-pointer border-2 border-indigo-300 text-sm md:text-base">
-                            <span>⚽ ساحة ركلات الترجيح التعليمية</span>
-                        </button>
                         <button type="button" onclick="openPinModal()" class="w-full bg-[#fbbf24] hover:bg-[#f59e0b] text-slate-950 font-black py-4 px-5 rounded-2xl shadow-xl flex items-center justify-center gap-2 transition cursor-pointer border-2 border-amber-200 text-base md:text-lg">
                             <span>🔐 لوحة تحكم المعلم (أ. عبد الله محمد عكور)</span>
                         </button>
@@ -771,10 +777,11 @@
             const box = document.getElementById('app-center');
             box.innerHTML = `
                 <div class="space-y-3 text-right">
-                    <div class="flex justify-between items-center border-b border-white/15 pb-2">
-                        <span class="text-sm font-black text-amber-300">⚽ ركلات الترجيح - الجولة ${state.penaltyRound}</span>
+                    <div class="flex justify-between items-center border-b border-white/15 pb-2 flex-wrap gap-2">
+                        <span class="text-sm font-black text-amber-300">⚽ ركلات الترجيح - الجولة ${state.penaltyRound} (الهدف من ${state.penaltyTargetGoals})</span>
                         <div class="flex gap-1.5">
                             <button type="button" onclick="nextPenaltyQuestion()" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-3 py-1 rounded-xl text-xs cursor-pointer">سؤال جديد</button>
+                            <button type="button" onclick="renderPointsTeacherMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1 rounded-xl text-xs cursor-pointer">لوحة المعلم</button>
                             <button type="button" onclick="renderHome()" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3 py-1 rounded-xl text-xs cursor-pointer">الرئيسية</button>
                         </div>
                     </div>
@@ -786,11 +793,109 @@
             `;
         }
 
+        // صفحة وإعدادات ركلات الترجيح الخاصة بالمعلم
+        function renderPenaltyTeacherMode() {
+            state.view = 'penalty_teacher';
+            ensurePointsDefaults();
+            updateLiveStatusBadgeInHeader();
+
+            document.getElementById('left-wing-team').innerHTML = `
+                <div class="p-3 rounded-2xl border-2 border-emerald-400 bg-emerald-950/50 text-center space-y-2">
+                    <h4 class="font-black text-sm text-emerald-300">الفريق الأول (أ)</h4>
+                    <p class="text-3xl font-black text-white">${state.penaltyScoreA}</p>
+                    <button type="button" onclick="scorePenaltyTeam('A')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">⚽ هدف (+1)</button>
+                </div>
+            `;
+            document.getElementById('right-wing-team').innerHTML = `
+                <div class="p-3 rounded-2xl border-2 border-sky-400 bg-sky-950/50 text-center space-y-2">
+                    <h4 class="font-black text-sm text-sky-300">الفريق الثاني (ب)</h4>
+                    <p class="text-3xl font-black text-white">${state.penaltyScoreB}</p>
+                    <button type="button" onclick="scorePenaltyTeam('B')" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">⚽ هدف (+1)</button>
+                </div>
+            `;
+
+            const q = state.penaltyCurrentQuestion || masterQuestionBank[0];
+            const box = document.getElementById('app-center');
+            box.style.backgroundColor = '#11221c';
+            box.style.borderColor = '#23473a';
+            box.innerHTML = `
+                <div class="space-y-3 text-right text-white">
+                    <div class="flex justify-between items-center border-b border-white/20 pb-2 flex-wrap gap-2">
+                        <div>
+                            <h2 class="text-sm md:text-base font-black text-amber-300">⚽ إعدادات وصفحة ركلات الترجيح التعليمية</h2>
+                            <p class="text-xs text-emerald-300 font-bold">التحكم الكامل في أهداف الترجيح والأسئلة وحالة الفتح والإغلاق</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="renderPointsTeacherMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">⭐ بطولة جمع النقاط</button>
+                            <button type="button" onclick="togglePenaltyLiveStatus()" class="${state.isPenaltyLive ? 'bg-emerald-600 border-emerald-200' : 'bg-rose-600 border-rose-200'} text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border cursor-pointer">
+                                ${state.isPenaltyLive ? '⚽ الترجيح: مفتوح (إغلاق)' : '⚽ الترجيح: مغلق (فتح)'}
+                            </button>
+                            <button type="button" onclick="renderHome()" class="bg-rose-700 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">الرئيسية</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-indigo-400/50 rounded-2xl p-3 space-y-2.5">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                            <div>
+                                <label class="text-[11px] text-amber-300 font-bold block mb-1">عدد أهداف الفوز:</label>
+                                <select onchange="onChangePenaltyTarget(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-xl p-2 text-xs font-black text-white">
+                                    <option value="3" ${Number(state.penaltyTargetGoals) === 3 ? 'selected' : ''}>3 أهداف</option>
+                                    <option value="5" ${Number(state.penaltyTargetGoals) === 5 ? 'selected' : ''}>5 أهداف</option>
+                                    <option value="7" ${Number(state.penaltyTargetGoals) === 7 ? 'selected' : ''}>7 أهداف</option>
+                                    <option value="10" ${Number(state.penaltyTargetGoals) === 10 ? 'selected' : ''}>10 أهداف</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-sky-300 font-bold block mb-1">بنك الأسئلة:</label>
+                                <button type="button" onclick="openQuestionsModal()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow border border-sky-200 cursor-pointer">📥 فتح بنك الأسئلة</button>
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-emerald-300 font-bold block mb-1">ساحة اللعب المباشرة:</label>
+                                <button type="button" onclick="openPenaltyArena()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow border border-indigo-200 cursor-pointer">⚽ دخول ساحة الترجيح</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                            <button type="button" onclick="nextPenaltyQuestion()" class="bg-purple-600 hover:bg-purple-500 text-white font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">🎲 توليد سؤال ترجيح جديد</button>
+                            <button type="button" onclick="resetPenaltyScores()" class="bg-slate-800 hover:bg-slate-700 text-amber-200 font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">🔄 تصفير أهداف الترجيح</button>
+                            <button type="button" onclick="pushStateToCloud('✅ تم حفظ إعدادات ركلات الترجيح!')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">💾 حفظ إعدادات الترجيح</button>
+                        </div>
+
+                        <div class="bg-white text-slate-950 p-3 rounded-xl border-2 border-amber-400 text-xs md:text-sm font-black">
+                            سؤال الترجيح الحالي (الجولة ${state.penaltyRound}): ${q ? q.text : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function togglePenaltyLiveStatus() {
+            state.isPenaltyLive = !state.isPenaltyLive;
+            updateLiveStatusBadgeInHeader();
+            renderPenaltyTeacherMode();
+            pushStateToCloud(state.isPenaltyLive ? "🟢 تم فتح ركلات الترجيح!" : "🔴 تم إغلاق ركلات الترجيح!");
+        }
+
+        function onChangePenaltyTarget(val) {
+            state.penaltyTargetGoals = parseInt(val) || 5;
+            renderPenaltyTeacherMode();
+            pushStateToCloud(`🎯 تم تحديد هدف الفوز في الترجيح: ${state.penaltyTargetGoals} أهداف`);
+        }
+
+        function resetPenaltyScores() {
+            state.penaltyScoreA = 0;
+            state.penaltyScoreB = 0;
+            state.penaltyRound = 1;
+            renderPenaltyTeacherMode();
+            pushStateToCloud("🔄 تم تصفير أهداف ركلات الترجيح!");
+        }
+
         function scorePenaltyTeam(team) {
             if (team === 'A') state.penaltyScoreA++;
             else state.penaltyScoreB++;
             playGoalCelebrationAudioAndVisuals();
-            renderPenaltyArena();
+            if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
+            else renderPenaltyArena();
             pushStateToCloud(`⚽ هدف للفريق ${team}!`);
         }
 
@@ -810,7 +915,8 @@
             const pool = getEligibleQuestionPool();
             state.penaltyCurrentQuestion = pool[Math.floor(Math.random() * pool.length)];
             state.penaltyRound++;
-            renderPenaltyArena();
+            if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
+            else renderPenaltyArena();
         }
 
         function openStudentLoginModal() {
@@ -1509,7 +1615,8 @@
             state.roundAssignedQuestions = {};
             prepareRoundAssignmentsPreview();
             closeQuestionsModal();
-            renderPointsTeacherMode();
+            if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
+            else renderPointsTeacherMode();
             pushStateToCloud(`✅ تم حفظ وتعميم إرسال الأسئلة (${state.selectedQuestionIndices.length} سؤالاً محدداً) بنجاح!`);
         }
 
@@ -1643,6 +1750,7 @@
             pushStateToCloud(`🎯 نقاط البطولة: ${state.pointsTarget}`);
         }
 
+        // لوحة تحكم المعلم: أيقونة الترجيح وبجانبها بطولة جمع النقاط وزر الفتح والإغلاق
         function renderPointsTeacherMode() {
             state.view = 'teacher';
             ensurePointsDefaults();
@@ -1687,9 +1795,10 @@
                             <p class="text-xs text-emerald-300 font-bold">بطولة شاملة لمراجعة الإسلامية ولغتي - الفصل الدراسي الأول</p>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" onclick="openPenaltyArena()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">⚽ الترجيح</button>
+                            <button type="button" onclick="renderPenaltyTeacherMode()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border border-indigo-200 cursor-pointer">⚽ الترجيح</button>
+                            <button type="button" onclick="renderPointsTeacherMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black shadow border border-amber-200 cursor-pointer">⭐ بطولة جمع النقاط</button>
                             <button type="button" onclick="togglePointsLiveStatus()" class="${state.isPointsLive ? 'bg-emerald-600 border-emerald-200' : 'bg-rose-600 border-rose-200'} text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border cursor-pointer">
-                                ${state.isPointsLive ? '🟢 مفتوحة (إغلاق)' : '🔴 مغلقة (فتح)'}
+                                ${state.isPointsLive ? '🟢 مفتوح (إغلاق)' : '🔴 مغلق (فتح)'}
                             </button>
                             <button type="button" onclick="renderHome()" class="bg-rose-700 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">الرئيسية</button>
                         </div>
@@ -1733,6 +1842,7 @@
             const indices = teamColorPalette.map((_, idx) => idx).sort(() => Math.random() - 0.5);
             studentsList.forEach((s, i) => { state.studentColors[s] = teamColorPalette[indices[i % indices.length]].hex; });
             if (state.view === 'teacher') renderPointsTeacherMode();
+            else if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
             else if (state.view === 'student') renderStudentPointsArena();
             else if (state.view === 'penalty') renderPenaltyArena();
             pushStateToCloud("🎨 تم توزيع الألوان عشوائياً!");
