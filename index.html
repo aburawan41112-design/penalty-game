@@ -141,54 +141,22 @@
         </div>
     </div>
 
-    <!-- نافذة بنك الأسئلة الشامل + الوحدات الأولى والثانية والثالثة والرابعة + إضافة سؤال يدوي / تحرير سؤال -->
+    <!-- نافذة بنك الأسئلة الشامل + إضافة سؤال يدوي / تحرير سؤال -->
     <div id="questions-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-[#1b1035] border-2 border-sky-400 rounded-3xl max-w-3xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
             <h3 class="text-lg font-black text-sky-300">📥 بنك الأسئلة الموحد - الفصل الدراسي الأول (لغتي الوحدات 1-4 + إسلامية توحيد وفقه)</h3>
 
-            <!-- شريط أيقونات الوحدات الدراسية في لغتي والإسلامية -->
-            <div class="bg-slate-950/90 border border-amber-400/50 rounded-2xl p-3 space-y-2 text-right">
-                <div class="flex justify-between items-center flex-wrap gap-1">
-                    <span class="text-xs font-black text-amber-300">📚 اختر الوحدة الدراسية أو التصفية السريعة:</span>
-                    <span id="bank-active-unit-badge" class="text-[11px] bg-indigo-900 text-indigo-200 border border-indigo-400/40 px-2.5 py-0.5 rounded-full font-black">عرض: جميع الأسئلة</span>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                    <button type="button" onclick="filterBankByUnit('all')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer bg-slate-800 hover:bg-slate-700 text-white border-white/20">الكل</button>
-                    <button type="button" onclick="filterBankByUnit('الوحدة الأولى')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 border-emerald-400/50">📘 الوحدة الأولى</button>
-                    <button type="button" onclick="filterBankByUnit('الوحدة الثانية')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer bg-sky-900/70 hover:bg-sky-800 text-sky-200 border-sky-400/50">📗 الوحدة الثانية</button>
-                    <button type="button" onclick="filterBankByUnit('الوحدة الثالثة')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer bg-purple-900/70 hover:bg-purple-800 text-purple-200 border-purple-400/50">📙 الوحدة الثالثة</button>
-                    <button type="button" onclick="filterBankByUnit('الوحدة الرابعة')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer bg-amber-900/70 hover:bg-amber-800 text-amber-200 border-amber-400/50">📕 الوحدة الرابعة</button>
-                    <button type="button" onclick="filterBankByUnit('إسلامية')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer bg-teal-900/70 hover:bg-teal-800 text-teal-200 border-teal-400/50">🕌 الإسلامية</button>
-                </div>
-                <div class="flex flex-wrap gap-1.5 pt-1">
-                    <button type="button" onclick="selectVisibleUnitQuestions(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">✓ تأشير واختيار أسئلة القسم الظاهر</button>
-                    <button type="button" onclick="selectVisibleUnitQuestions(false)" class="bg-slate-700 hover:bg-slate-600 text-amber-200 font-bold px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">✕ إلغاء تأشير أسئلة القسم الظاهر</button>
-                    <button type="button" onclick="refreshDefaultBankAndSync()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-black px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">🔄 تحديث وتجديد بنك الأسئلة الموحد</button>
-                </div>
-            </div>
-
-            <!-- خانة إضافة سؤال يدوي / تحرير سؤال -->
             <div class="bg-emerald-950/45 border-2 border-emerald-400/60 rounded-2xl p-3 space-y-2 text-right">
                 <div class="flex justify-between items-center">
                     <span id="manual-q-form-title" class="text-xs font-black text-emerald-300">✍️ إضافة سؤال يدوي جديد (يشمل ركلات الترجيح وجمع النقاط):</span>
                     <button type="button" onclick="resetManualQuestionForm()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-amber-200 px-2.5 py-1 rounded-lg font-bold cursor-pointer">تفريغ الخانات</button>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
                     <div>
                         <label class="text-[11px] text-purple-200 block mb-1">المادة (فصل أول):</label>
                         <select id="manual-q-subject" class="w-full bg-slate-950 border border-white/25 rounded-xl p-2 text-xs font-bold text-white">
                             <option value="لغتي">لغتي (الفصل الأول)</option>
                             <option value="إسلامية">إسلامية (توحيد وفقه - فصل أول)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="text-[11px] text-amber-300 block mb-1">الوحدة الدراسية:</label>
-                        <select id="manual-q-unit" class="w-full bg-slate-950 border border-amber-400/40 rounded-xl p-2 text-xs font-bold text-amber-200">
-                            <option value="الوحدة الأولى">الوحدة الأولى</option>
-                            <option value="الوحدة الثانية">الوحدة الثانية</option>
-                            <option value="الوحدة الثالثة">الوحدة الثالثة</option>
-                            <option value="الوحدة الرابعة">الوحدة الرابعة</option>
-                            <option value="إسلامية">إسلامية</option>
                         </select>
                     </div>
                     <div class="md:col-span-2">
@@ -219,7 +187,7 @@
             </div>
 
             <div class="flex justify-between items-center bg-black/40 px-4 py-2 rounded-xl border border-white/10 text-xs flex-wrap gap-2">
-                <span class="text-purple-200">حدد أسئلة الجولة بالتأشير (✓):</span>
+                <span class="text-purple-200">حدد أسئلة الجولة:</span>
                 <div class="flex items-center gap-2">
                     <span id="selected-q-count" class="bg-emerald-600 text-white font-black px-2.5 py-1 rounded-full">المحدد: 0</span>
                     <button type="button" onclick="selectAllQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1 rounded text-xs cursor-pointer">تحديد الكل</button>
@@ -233,11 +201,11 @@
         </div>
     </div>
 
-    <!-- نافذة متابعة الفرق المنافسة / الجداول الهجرية لجميع المتنافسين -->
+    <!-- نافذة متابعة الفرق المنافسة / الجداول لجميع المتنافسين -->
     <div id="competitors-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-[#1b1035] border-2 border-amber-400 rounded-3xl max-w-4xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-white/15 pb-2">
-                <h3 class="text-base md:text-lg font-black text-amber-300">📊 ترتيب الفرق المتنافسة / جدول الجولات الهجري والمنافسين</h3>
+                <h3 class="text-base md:text-lg font-black text-amber-300">📊 ترتيب الفرق المتنافسة / جدول الجولات والمنافسين</h3>
                 <button type="button" onclick="document.getElementById('competitors-modal').classList.add('hidden')" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer">إغلاق ✕</button>
             </div>
             <div id="competitors-modal-body" class="space-y-3 text-right"></div>
@@ -263,7 +231,7 @@
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
-        const penaltyRef = db.ref('penalty_championship_live_v2026_complete_fixed_v2');
+        const penaltyRef = db.ref('penalty_championship_live_v2026_complete_fixed_v3');
 
         const studentsList = [
             "أديب عبدالله العمري", "بتال عبد الرحيم المطيري", "حسام يحيى المالكي", "حسن محمد الدوسري",
@@ -308,395 +276,126 @@
             { name: "خزامي", hex: "#a855f7" }
         ];
 
-        const hijriMonthsAr = [
-            "محرم", "صفر", "ربيع الأول", "ربيع الآخر",
-            "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان",
-            "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
+        const defaultMasterQuestionBank = [
+            { subject: "لغتي", text: "كلمة (الشَّمْس) تبدأ بلام شمسية تُكتب ولا تُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", text: "كلمة (القَمَر) تبدأ بلام قمرية تُكتب وتُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", text: "كلمة (الطَّعَام) تبدأ بلام شمسية وحرفها الشمسي هو:", options: ["الطاء", "اللام", "الألف", "الميم"], correctIndex: 0 },
+            { subject: "لغتي", text: "كلمة (الْكِتَاب) تبدأ بلام قمرية وحرفها القمري هو:", options: ["الكاف", "التاء", "الباء", "الألف"], correctIndex: 0 },
+            { subject: "لغتي", text: "التاء المربوطة (ة) تُنطق هاءً عند الوقف وتاءً عند الوصل.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", text: "الكلمة المختومة بتاء مربوطة من بين الكلمات التالية هي:", options: ["مَدْرَسَة", "بَنَات", "مُنَبِّه", "يَكْتُبُ"], correctIndex: 0 },
+            { subject: "لغتي", text: "الكلمة المختومة بتاء مفتوحة هي:", options: ["بَنَات", "مَكْتَبَة", "حَدِيقَة", "سَيَّارَة"], correctIndex: 0 },
+            { subject: "لغتي", text: "الكلمة المختومة بهاء (ه) هي:", options: ["مُنَبِّه", "أُخْت", "طَالِبَة", "مَعْلُومَات"], correctIndex: 0 },
+            { subject: "لغتي", text: "ضد كلمة (نَظِيف) هو:", options: ["مُتَّسِخ", "جَمِيل", "كَبِير", "سَرِيع"], correctIndex: 0 },
+            { subject: "لغتي", text: "مرادف كلمة (يُعَانِق) أي:", options: ["يَحْتَضِن", "يَبْتَعِد", "يَغْضَب", "يَسْخَر"], correctIndex: 0 },
+            { subject: "لغتي", text: "مفرد كلمة (أَصْدِقَاء) هو:", options: ["صَدِيق", "صَدَاقَة", "مُصَادِق", "صِدْق"], correctIndex: 0 },
+            { subject: "لغتي", text: "جمع كلمة (جَار) هو:", options: ["جِيرَان", "مِجْوَر", "جَارَة", "تِجَارَة"], correctIndex: 0 },
+            { subject: "لغتي", text: "أسلوب النهي يبدأ بـ:", options: ["لا الناهية", "نعم", "قد", "إنّ"], correctIndex: 0 },
+            { subject: "لغتي", text: "مفرد كلمة (عَصَافِير) هو:", options: ["عُصْفُور", "عَصْفَرَة", "صَفِير", "عُصْفُورِيَّة"], correctIndex: 0 },
+            { subject: "لغتي", text: "جمع كلمة (مَدْرَسَة) هو:", options: ["مَدَارِس", "مُدَرِّسُون", "دُرُوس", "دَارِسُون"], correctIndex: 0 },
+            { subject: "لغتي", text: "المد في كلمة (قَالَ) هو مد بـ:", options: ["الألف", "الواو", "الياء", "الفتح"], correctIndex: 0 },
+            { subject: "لغتي", text: "المد في كلمة (صَغِير) هو مد بـ:", options: ["الياء", "الألف", "الواو", "الكسر"], correctIndex: 0 },
+            { subject: "لغتي", text: "المد في كلمة (عُصْفُور) هو مد بـ:", options: ["الواو", "الألف", "الياء", "الضم"], correctIndex: 0 },
+            { subject: "لغتي", text: "ضد كلمة (طَوِيل) هو:", options: ["قَصِير", "عَرِيض", "كَبِير", "سَمِين"], correctIndex: 0 },
+            { subject: "لغتي", text: "مرادف كلمة (جَمِيل) هو:", options: ["حَسَن", "قَبِيح", "صَغِير", "بَعِيد"], correctIndex: 0 },
+            { subject: "لغتي", text: "مرادف كلمة (سَرِيع) هو:", options: ["مُسْرِع", "بَطِيء", "كَسْلَان", "نَائِم"], correctIndex: 0 },
+            { subject: "لغتي", text: "حرف العطف (ثُمَّ) يفيد:", options: ["الترتيب والتراخي", "السرعة المباشرة", "النفي", "الاستفهام"], correctIndex: 0 },
+            { subject: "لغتي", text: "حرف العطف (الْفَاءُ) يفيد:", options: ["السرعة والتعقيب", "التراخي الطويل", "التخيير", "الشك"], correctIndex: 0 },
+            { subject: "لغتي", text: "اسم الإشارة للمفرد المذكر القريب (.... تلميذ مجتهد):", options: ["هذا", "هذه", "هؤلاء", "هاتان"], correctIndex: 0 },
+            { subject: "لغتي", text: "اسم الإشارة للمفرد المؤنث القريب (.... معلمة متميزة):", options: ["هذه", "هذا", "هؤلاء", "هذان"], correctIndex: 0 },
+            { subject: "لغتي", text: "ضمير المتكلم للمفرد المذكر والمؤنث (.... أحب وطني):", options: ["أنا", "نحن", "هو", "هي"], correctIndex: 0 },
+            { subject: "لغتي", text: "نوع كلمة (يَكْتُبُ) من أقسام الكلمة:", options: ["فعل مضارع", "فعل ماضٍ", "فعل أمر", "حرف"], correctIndex: 0 },
+            { subject: "لغتي", text: "نوع كلمة (كَتَبَ) من أقسام الكلمة:", options: ["فعل ماضٍ", "فعل مضارع", "فعل أمر", "حرف"], correctIndex: 0 },
+            { subject: "لغتي", text: "نوع كلمة (اُكْتُبْ) من أقسام الكلمة:", options: ["فعل أمر", "فعل ماضٍ", "فعل مضارع", "اسم"], correctIndex: 0 },
+            { subject: "لغتي", text: "كلمة (كِتَاب) تُنوَّن بالفتح هكذا:", options: ["كِتَاباً", "كِتَابٌ", "كِتَابٍ", "الْكِتَاب"], correctIndex: 0 },
+            { subject: "لغتي", text: "كلمة (مَدْرَسَة) تُنوَّن بالضم هكذا:", options: ["مَدْرَسَةٌ", "مَدْرَسَةً", "مَدْرَسَةٍ", "الْمَدْرَسَة"], correctIndex: 0 },
+            { subject: "لغتي", text: "الهمزة المتوسطة في كلمة (سَأَلَ) كُتبت على:", options: ["الألف", "الواو", "الياء", "السطر"], correctIndex: 0 },
+            { subject: "لغتي", text: "الهمزة المتوسطة في كلمة (سُؤَال) كُتبت على:", options: ["الواو", "الألف", "الياء", "السطر"], correctIndex: 0 },
+            { subject: "لغتي", text: "مفرد كلمة (أَقْلَام) هو:", options: ["قَلَم", "قَلَمان", "مِقْلَمَة", "قُلُوم"], correctIndex: 0 },
+            { subject: "لغتي", text: "جمع كلمة (بَيْت) هو:", options: ["بُيُوت", "أَبْوَات", "بَيْتَان", "بَيِّتُون"], correctIndex: 0 },
+            { subject: "لغتي", text: "ضد كلمة (ذَكَاء) هو:", options: ["غَبَاء", "فَهْم", "نَجَاح", "سُرْعَة"], correctIndex: 0 },
+            { subject: "لغتي", text: "ضد كلمة (قَوِيّ) هو:", options: ["ضَعِيف", "شُجَاع", "كَبِير", "سَرِيع"], correctIndex: 0 },
+            { subject: "لغتي", text: "مرادف كلمة (شَجَاعَة) هو:", options: ["جُرْأَة", "خَوْف", "حُزْن", "كَسَل"], correctIndex: 0 },
+            { subject: "لغتي", text: "أسلوب التمني يبدأ بـ:", options: ["لَيْتَ", "لَا", "هَلْ", "مَتَى"], correctIndex: 0 },
+            { subject: "لغتي", text: "أداة الاستفهام للسؤال عن العاقل (.... زارنا اليوم؟):", options: ["مَنْ", "مَا", "هَلْ", "أَيْنَ"], correctIndex: 0 },
+            { subject: "لغتي", text: "أداة الاستفهام للسؤال عن المكان (.... الكتاب؟):", options: ["أَيْنَ", "مَنْ", "مَتَى", "كَمْ"], correctIndex: 0 },
+            { subject: "لغتي", text: "أداة الاستفهام للسؤال عن الزمن (.... تبدأ الحصة؟):", options: ["مَتَى", "مَنْ", "أَيْنَ", "مَا"], correctIndex: 0 },
+            { subject: "لغتي", text: "أداة الاستفهام للسؤال عن العدد (.... تلميذاً في الفصل؟):", options: ["كَمْ", "مَنْ", "أَيْنَ", "مَتَى"], correctIndex: 0 },
+            { subject: "لغتي", text: "حرف الجر المناسب (سافرتُ .... المطار):", options: ["إِلَى", "مَنْ", "هَلْ", "سَوْفَ"], correctIndex: 0 },
+            { subject: "لغتي", text: "حرف الجر المناسب (الكتاب .... الطاولة):", options: ["عَلَى", "مَنْ", "لَيْتَ", "لَا"], correctIndex: 0 },
+            { subject: "لغتي", text: "الكلمة المبدوءة بهمزة قطع هي:", options: ["أَحْمَد", "الْمَدْرَسَة", "الْكِتَاب", "الْبَيْت"], correctIndex: 0 },
+            { subject: "لغتي", text: "الكلمة المبدوءة بهمزة وصل هي:", options: ["اِجْلِسْ", "أَكَلَ", "أَخَذَ", "أُمّ"], correctIndex: 0 },
+            { subject: "لغتي", text: "مفرد كلمة (مَسَاجِد) هو:", options: ["مَسْجِد", "سَجَّادَة", "سُجُود", "مَسْجُود"], correctIndex: 0 },
+            { subject: "لغتي", text: "جمع كلمة (مُسْلِم) المذكر السالم هو:", options: ["مُسْلِمُون", "مُسْلِمَات", "إِسْلَام", "سِلْم"], correctIndex: 0 },
+            { subject: "لغتي", text: "المذكر من كلمة (طَبِيبَة) هو:", options: ["طَبِيب", "مُعَلِّمَة", "طَالِبَة", "مُدِيرَة"], correctIndex: 0 },
+            { subject: "لغتي", text: "المؤنث من كلمة (مُعَلِّم) هو:", options: ["مُعَلِّمَة", "مُعَلِّمُون", "مُهَنْدِس", "طَبِيب"], correctIndex: 0 },
+            { subject: "إسلامية", text: "مراتب الدين الإسلامي ثلاث: الإسلام، الإيمان، الإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "أعظم مراتب الدين هو الإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد أركان الإسلام خمسة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الركن الأول من أركان الإسلام هو شهادة أن لا إله إلا الله وأن محمداً رسول الله.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الركن الثاني من أركان الإسلام هو إقام الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الركن الثالث من أركان الإسلام هو إيتاء الزكاة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الركن الرابع من أركان الإسلام هو صوم رمضان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الركن الخامس من أركان الإسلام هو حج بيت الله الحرام لمن استطاع إليه سبيلاً.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد أركان الإيمان ستة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الركن الأول من أركان الإيمان هو الإيمان بالله.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "ربنا هو الله الذي ربانا وربى جميع العالمين بنعمه.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "ديننا هو الإسلام.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نبينا هو محمد صلى الله عليه وسلم.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "وُلد نبينا محمد صلى الله عليه وسلم في مكة المكرمة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عام الفيل هو العام الذي وُلد فيه النبي محمد صلى الله عليه وسلم.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "اسم أم النبي محمد صلى الله عليه وسلم هو آمنة بنت وهب.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "اسم والد النبي محمد صلى الله عليه وسلم هو عبد الله.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "كفل النبي صلى الله عليه وسلم بعد وفاة أمه جده عبد المطلب ثم عمه أبو طالب.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "القبلة التي نتوجه إليها في صلاتنا هي الكعبة المشرفة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نحن نعبد الله وحده لا شريك له.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "من أسماء الله الحسنى: الرزاق، العليم، السميع، البصير.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الإحسان أن تعبد الله كأنك تراه، فإن لم تكن تراه فإنه يراك.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "ملائكة الله مخلوقون من نور ولا يعصون الله ما أمرهم.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "القرآن الكريم هو كتاب الله المنزل على نبينا محمد صلى الله عليه وسلم.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الرسل عليهم السلام أرسلهم الله لهداية الناس إلى الحق.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الإيمان بالقدر خيره وشره من أركان الإيمان الستة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الطهارة والوضوء شرط لصحة الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "يبدأ المسلم وضوءه بالبسملة (بسم الله).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد الصلوات المفروضة في اليوم والليلة خمس صلوات.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد ركعات صلاة الفجر ركعتان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد ركعات صلاة الظهر أربع ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد ركعات صلاة العصر أربع ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد ركعات صلاة المغرب ثلاث ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "عدد ركعات صلاة العشاء أربع ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "من آداب دخول المسجد تقديم الرجل اليمنى.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "من آداب الخروج من المسجد تقديم الرجل اليسرى.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "مفتاح الجنة هو الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "دخول الخلاء يكون بتقديم الرجل اليسرى.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الخروج من الخلاء يكون بتقديم الرجل اليمنى.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الذكر المشروع عند الخروج من الخلاء هو (غفرانك).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الدعاء المشروع عند دخول الخلاء هو: (اللهم إني أعوذ بك من الخبث والخبائث).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "التسمية بقول (بسم الله) مشروعة قبل الأكل والشرب.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نأكل ونشرب باليد اليمنى.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نحمد الله بعد الأكل والشرب بقول (الحمد لله).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "بر الوالدين وطاعتهما في غير معصية الله من أعظم الأعمال.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الصدق يهدي إلى البر، والبر يهدي إلى الجنة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نستقبل القبلة عند الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "الركوع والسجود من أركان الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نقول في السجود: (سبحان ربي الأعلى).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نقول في الركوع: (سبحان ربي العظيم).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نختم الصلاة بالتسليم عن اليمين وعن اليسار.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", text: "نحافظ على نظافة المسجد ولا نرفع الصوت فيه بغير ذكر أو علم.", options: ["صح", "خطأ"], correctIndex: 0 }
         ];
-
-        const rawDefaultQuestions = [
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (الشَّمْس) تبدأ بلام شمسية تُكتب ولا تُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (القَمَر) تبدأ بلام قمرية تُكتب وتُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (الطَّعَام) تبدأ بلام شمسية وحرفها الشمسي هو:", options: ["الطاء", "اللام", "الألف", "الميم"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (الْكِتَاب) تبدأ بلام قمرية وحرفها القمري هو:", options: ["الكاف", "التاء", "الباء", "الألف"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "التاء المربوطة (ة) تُنطق هاءً عند الوقف وتاءً عند الوصل.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "الكلمة المختومة بتاء مربوطة من بين الكلمات التالية هي:", options: ["مَدْرَسَة", "بَنَات", "مُنَبِّه", "يَكْتُبُ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "الكلمة المختومة بتاء مفتوحة هي:", options: ["بَنَات", "مَكْتَبَة", "حَدِيقَة", "سَيَّارَة"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "الكلمة المختومة بهاء (ه) هي:", options: ["مُنَبِّه", "أُخْت", "طَالِبَة", "مَعْلُومَات"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "ضد كلمة (نَظِيف) هو:", options: ["مُتَّسِخ", "جَمِيل", "كَبِير", "سَرِيع"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "مرادف كلمة (يُعَانِق) أي:", options: ["يَحْتَضِن", "يَبْتَعِد", "يَغْضَب", "يَسْخَر"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "مفرد كلمة (أَصْدِقَاء) هو:", options: ["صَدِيق", "صَدَاقَة", "مُصَادِق", "صِدْق"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "جمع كلمة (جَار) هو:", options: ["جِيرَان", "مِجْوَر", "جَارَة", "تِجَارَة"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الأولى", text: "أسلوب النهي يبدأ بـ:", options: ["لا الناهية", "نعم", "قد", "إنّ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "مفرد كلمة (عَصَافِير) هو:", options: ["عُصْفُور", "عَصْفَرَة", "صَفِير", "عُصْفُورِيَّة"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "جمع كلمة (مَدْرَسَة) هو:", options: ["مَدَارِس", "مُدَرِّسُون", "دُرُوس", "دَارِسُون"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "المد في كلمة (قَالَ) هو مد بـ:", options: ["الألف", "الواو", "الياء", "الفتح"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "المد في كلمة (صَغِير) هو مد بـ:", options: ["الياء", "الألف", "الواو", "الكسر"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "المد في كلمة (عُصْفُور) هو مد بـ:", options: ["الواو", "الألف", "الياء", "الضم"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "ضد كلمة (طَوِيل) هو:", options: ["قَصِير", "عَرِيض", "كَبِير", "سَمِين"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "مرادف كلمة (جَمِيل) هو:", options: ["حَسَن", "قَبِيح", "صَغِير", "بَعِيد"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "مرادف كلمة (سَرِيع) هو:", options: ["مُسْرِع", "بَطِيء", "كَسْلَان", "نَائِم"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "حرف العطف (ثُمَّ) يفيد:", options: ["الترتيب والتراخي", "السرعة المباشرة", "النفي", "الاستفهام"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "حرف العطف (الْفَاءُ) يفيد:", options: ["السرعة والتعقيب", "التراخي الطويل", "التخيير", "الشك"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "اسم الإشارة للمفرد المذكر القريب (.... تلميذ مجتهد):", options: ["هذا", "هذه", "هؤلاء", "هاتان"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "اسم الإشارة للمفرد المؤنث القريب (.... معلمة متميزة):", options: ["هذه", "هذا", "هؤلاء", "هذان"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثانية", text: "ضمير المتكلم للمفرد المذكر والمؤنث (.... أحب وطني):", options: ["أنا", "نحن", "هو", "هي"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "نوع كلمة (يَكْتُبُ) من أقسام الكلمة:", options: ["فعل مضارع", "فعل ماضٍ", "فعل أمر", "حرف"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "نوع كلمة (كَتَبَ) من أقسام الكلمة:", options: ["فعل ماضٍ", "فعل مضارع", "فعل أمر", "حرف"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "نوع كلمة (اُكْتُبْ) من أقسام الكلمة:", options: ["فعل أمر", "فعل ماضٍ", "فعل مضارع", "اسم"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "كلمة (كِتَاب) تُنوَّن بالفتح هكذا:", options: ["كِتَاباً", "كِتَابٌ", "كِتَابٍ", "الْكِتَاب"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "كلمة (مَدْرَسَة) تُنوَّن بالضم هكذا:", options: ["مَدْرَسَةٌ", "مَدْرَسَةً", "مَدْرَسَةٍ", "الْمَدْرَسَة"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الهمزة المتوسطة في كلمة (سَأَلَ) كُتبت على:", options: ["الألف", "الواو", "الياء", "السطر"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الهمزة المتوسطة في كلمة (سُؤَال) كُتبت على:", options: ["الواو", "الألف", "الياء", "السطر"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "مفرد كلمة (أَقْلَام) هو:", options: ["قَلَم", "قَلَمان", "مِقْلَمَة", "قُلُوم"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "جمع كلمة (بَيْت) هو:", options: ["بُيُوت", "أَبْوَات", "بَيْتَان", "بَيِّتُون"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "ضد كلمة (ذَكَاء) هو:", options: ["غَبَاء", "فَهْم", "نَجَاح", "سُرْعَة"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "ضد كلمة (قَوِيّ) هو:", options: ["ضَعِيف", "شُجَاع", "كَبِير", "سَرِيع"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الثالثة", text: "مرادف كلمة (شَجَاعَة) هو:", options: ["جُرْأَة", "خَوْف", "حُزْن", "كَسَل"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "أسلوب التمني يبدأ بـ:", options: ["لَيْتَ", "لَا", "هَلْ", "مَتَى"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "أداة الاستفهام للسؤال عن العاقل (.... زارنا اليوم؟):", options: ["مَنْ", "مَا", "هَلْ", "أَيْنَ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "أداة الاستفهام للسؤال عن المكان (.... الكتاب؟):", options: ["أَيْنَ", "مَنْ", "مَتَى", "كَمْ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "أداة الاستفهام للسؤال عن الزمن (.... تبدأ الحصة؟):", options: ["مَتَى", "مَنْ", "أَيْنَ", "مَا"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "أداة الاستفهام للسؤال عن العدد (.... تلميذاً في الفصل؟):", options: ["كَمْ", "مَنْ", "أَيْنَ", "مَتَى"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "حرف الجر المناسب (سافرتُ .... المطار):", options: ["إِلَى", "مَنْ", "هَلْ", "سَوْفَ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "حرف الجر المناسب (الكتاب .... الطاولة):", options: ["عَلَى", "مَنْ", "لَيْتَ", "لَا"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الكلمة المبدوءة بهمزة قطع هي:", options: ["أَحْمَد", "الْمَدْرَسَة", "الْكِتَاب", "الْبَيْت"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الكلمة المبدوءة بهمزة وصل هي:", options: ["اِجْلِسْ", "أَكَلَ", "أَخَذَ", "أُمّ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "مفرد كلمة (مَسَاجِد) هو:", options: ["مَسْجِد", "سَجَّادَة", "سُجُود", "مَسْجُود"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "جمع كلمة (مُسْلِم) المذكر السالم هو:", options: ["مُسْلِمُون", "مُسْلِمَات", "إِسْلَام", "سِلْم"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "المذكر من كلمة (طَبِيبَة) هو:", options: ["طَبِيب", "مُعَلِّمَة", "طَالِبَة", "مُدِيرَة"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "المؤنث من كلمة (مُعَلِّم) هو:", options: ["مُعَلِّمَة", "مُعَلِّمُون", "مُهَنْدِس", "طَبِيب"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "مراتب الدين الإسلامي ثلاث: الإسلام، الإيمان، الإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "أعظم مراتب الدين هو الإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد أركان الإسلام خمسة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الركن الأول من أركان الإسلام هو شهادة أن لا إله إلا الله وأن محمداً رسول الله.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الركن الثاني من أركان الإسلام هو إقام الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الركن الثالث من أركان الإسلام هو إيتاء الزكاة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الركن الرابع من أركان الإسلام هو صوم رمضان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الركن الخامس من أركان الإسلام هو حج بيت الله الحرام لمن استطاع إليه سبيلاً.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد أركان الإيمان ستة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الركن الأول من أركان الإيمان هو الإيمان بالله.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "ربنا هو الله الذي ربانا وربى جميع العالمين بنعمه.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "ديننا هو الإسلام.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نبينا هو محمد صلى الله عليه وسلم.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "وُلد نبينا محمد صلى الله عليه وسلم في مكة المكرمة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عام الفيل هو العام الذي وُلد فيه النبي محمد صلى الله عليه وسلم.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "اسم أم النبي محمد صلى الله عليه وسلم هو آمنة بنت وهب.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "اسم والد النبي محمد صلى الله عليه وسلم هو عبد الله.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "كفل النبي صلى الله عليه وسلم بعد وفاة أمه جده عبد المطلب ثم عمه أبو طالب.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "القبلة التي نتوجه إليها في صلاتنا هي الكعبة المشرفة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نحن نعبد الله وحده لا شريك له.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "من أسماء الله الحسنى: الرزاق، العليم، السميع، البصير.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الإحسان أن تعبد الله كأنك تراه، فإن لم تكن تراه فإنه يراك.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "ملائكة الله مخلوقون من نور ولا يعصون الله ما أمرهم.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "القرآن الكريم هو كتاب الله المنزل على نبينا محمد صلى الله عليه وسلم.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الرسل عليهم السلام أرسلهم الله لهداية الناس إلى الحق.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الإيمان بالقدر خيره وشره من أركان الإيمان الستة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الطهارة والوضوء شرط لصحة الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "يبدأ المسلم وضوءه بالبسملة (بسم الله).", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد الصلوات المفروضة في اليوم والليلة خمس صلوات.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد ركعات صلاة الفجر ركعتان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد ركعات صلاة الظهر أربع ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد ركعات صلاة العصر أربع ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد ركعات صلاة المغرب ثلاث ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "عدد ركعات صلاة العشاء أربع ركعات.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "من آداب دخول المسجد تقديم الرجل اليمنى.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "من آداب الخروج من المسجد تقديم الرجل اليسرى.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "مفتاح الجنة هو الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "دخول الخلاء يكون بتقديم الرجل اليسرى.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الخروج من الخلاء يكون بتقديم الرجل اليمنى.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الذكر المشروع عند الخروج من الخلاء هو (غفرانك).", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الدعاء المشروع عند دخول الخلاء هو: (اللهم إني أعوذ بك من الخبث والخبائث).", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "التسمية بقول (بسم الله) مشروعة قبل الأكل والشرب.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نأكل ونشرب باليد اليمنى.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نحمد الله بعد الأكل والشرب بقول (الحمد لله).", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "بر الوالدين وطاعتهما في غير معصية الله من أعظم الأعمال.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الصدق يهدي إلى البر، والبر يهدي إلى الجنة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نستقبل القبلة عند الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "الركوع والسجود من أركان الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نقول في السجود: (سبحان ربي الأعلى).", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نقول في الركوع: (سبحان ربي العظيم).", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نختم الصلاة بالتسليم عن اليمين وعن اليسار.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", unit: "إسلامية", text: "نحافظ على نظافة المسجد ولا نرفع الصوت فيه بغير ذكر أو علم.", options: ["صح", "خطأ"], correctIndex: 0 }
-        ];
-
-        const defaultMasterQuestionBank = rawDefaultQuestions.map(q => ({
-            subject: q.subject,
-            unit: q.unit || (q.subject === 'إسلامية' ? 'إسلامية' : 'الوحدة الأولى'),
-            text: q.text,
-            options: [...q.options],
-            correctIndex: q.correctIndex
-        }));
 
         let masterQuestionBank = defaultMasterQuestionBank.map(q => ({ ...q, options: [...q.options] }));
         let editingQuestionIndex = null;
-        let activeBankUnitFilter = 'all';
 
-        // دوال التقويم الهجري وتحديد وقت الفتح من 12:00 صباحاً
-        function dateToHijriParts(dateObj) {
-            const d = (dateObj instanceof Date) ? dateObj : new Date(dateObj);
-            if (isNaN(d.getTime())) return { year: 1448, month: 6, day: 20, monthName: "جمادى الآخرة" };
-            try {
-                const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
-                    year: 'numeric',
-                    month: 'numeric',
-                    day: 'numeric'
-                });
-                const parts = fmt.formatToParts(d);
-                let y = 1448, m = 6, day = 20;
-                parts.forEach(p => {
-                    if (p.type === 'year') y = parseInt(p.value, 10);
-                    if (p.type === 'month') m = parseInt(p.value, 10);
-                    if (p.type === 'day') day = parseInt(p.value, 10);
-                });
-                const mName = hijriMonthsAr[(m - 1 + 12) % 12] || "";
-                return { year: y, month: m, day, monthName: mName };
-            } catch (e) {
-                return { year: 1448, month: 6, day: 20, monthName: "جمادى الآخرة" };
-            }
-        }
-
-        function formatHijriDateFromIso(isoDateStr) {
-            if (!isoDateStr) return '20 جمادى الآخرة 1448 هـ';
-            const parts = isoDateStr.split('-');
-            if (parts.length !== 3) return isoDateStr;
-            const dObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-            const h = dateToHijriParts(dObj);
-            return `${h.day} ${h.monthName} ${h.year} هـ (${h.day}/${h.month}/${h.year})`;
-        }
-
-        function parseHijriInputToIso(hijriText, fallbackIso) {
-            const cleaned = (hijriText || '').trim();
-            const match = cleaned.match(/^(\d{1,2})\s*[\/\-]\s*(\d{1,2})(?:\s*[\/\-]\s*(\d{4}))?$/);
-            if (match) {
-                const targetDay = parseInt(match[1], 10);
-                const targetMonth = parseInt(match[2], 10);
-                const targetYear = match[3] ? parseInt(match[3], 10) : dateToHijriParts(new Date(fallbackIso || Date.now())).year;
-                const startSearch = new Date(2026, 0, 1);
-                for (let offset = 0; offset < 420; offset++) {
-                    const cand = new Date(startSearch);
-                    cand.setDate(startSearch.getDate() + offset);
-                    const hp = dateToHijriParts(cand);
-                    if (hp.year === targetYear && hp.month === targetMonth && hp.day === targetDay) {
-                        const yyyy = cand.getFullYear();
-                        const mm = String(cand.getMonth() + 1).padStart(2, '0');
-                        const dd = String(cand.getDate()).padStart(2, '0');
-                        return `${yyyy}-${mm}-${dd}`;
-                    }
-                }
-            }
-            return fallbackIso;
-        }
-
-        function isRoundUnlockedByDateAndTime(roundNumber) {
-            const rIdx = Math.max(0, (parseInt(roundNumber, 10) || 1) - 1);
-            if (Number(state.currentChampionshipRound) === Number(roundNumber) && (state.pointsRoundOpen || state.isShootingOpen)) {
-                return true;
-            }
-            const isoStr = state.roundDates && state.roundDates[rIdx];
-            if (!isoStr) return roundNumber === 1;
-            const parts = isoStr.split('-');
-            if (parts.length !== 3) return roundNumber === 1;
-            // تفتح الجولة في تاريخها المحدد من الساعة 12:00 صباحاً (00:00:00)
-            const unlockMidnight = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 0, 0, 0, 0);
-            return Date.now() >= unlockMidnight.getTime();
-        }
-
-        function generateDefaultRoundDates(roundsCount) {
-            const safeRounds = Math.min(15, Math.max(1, parseInt(roundsCount) || 1));
-            const baseDate = new Date(2026, 10, 30);
+        function generateDefaultHijriDates(count = 15) {
             const arr = [];
-            for (let i = 0; i < safeRounds; i++) {
-                const d = new Date(baseDate);
-                d.setDate(baseDate.getDate() + i);
-                const yyyy = d.getFullYear();
-                const mm = String(d.getMonth() + 1).padStart(2, '0');
-                const dd = String(d.getDate()).padStart(2, '0');
-                arr.push(`${yyyy}-${mm}-${dd}`);
-            }
-            return arr;
-        }
-
-        function formatGregorianDateAr(isoDateStr) {
-            return formatHijriDateFromIso(isoDateStr);
-        }
-
-        let state = {
-            view: 'home',
-            teacherMode: 'penalty',
-            isGameLive: false,
-            isPointsLive: false,
-            teamsCount: 2,
-            teams: [
-                { id: 1, name: 'الفريق الأزرق', color: '#2563eb', score: 0 },
-                { id: 2, name: 'الفريق الأصفر', color: '#eab308', score: 0 }
-            ],
-            shotTimeMinutes: 1,
-            totalKicksPerTeam: 5,
-            totalChampionshipRounds: 1,
-            currentChampionshipRound: 1,
-            questionsPerRoundCount: 1,
-            pointsPerQuestion: 3,
-            roundDates: generateDefaultRoundDates(15),
-            roundDurationHours: 24,
-            roundEndTimestamp: 0,
-            selectedSubjectFilter: 'all',
-            selectedQuestionIndices: [],
-            usedQuestionIndices: [],
-            activeShooter: '',
-            activeTeamId: 1,
-            activeQuestion: { text: "في انتظار اختيار المعلم للبطل المسدد...", options: ["صح", "خطأ"], correctIndex: 0 },
-            isShootingOpen: false,
-            lastShotResult: '🟢 الساحة نشطة وجاهزة — بانتظار اختيار المعلم للبطل...',
-            studentAssignments: {},
-            studentResults: {},
-            isTournamentFinished: false,
-
-            pointsTarget: 3,
-            pointsRoundOpen: false,
-            pointsRoundNumber: 1,
-            pointsQuestion: { text: "في انتظار فتح جولة النقاط من المعلم...", options: ["صح", "خطأ"], correctIndex: 0 },
-            roundQuestionsList: [],
-            studentColors: {},
-            studentPoints: {},
-            pointsAnsweredThisRound: {},
-            studentRoundProgress: {}
-        };
-
-        let pendingShooter = '';
-        let pendingTeamId = 1;
-        let activeTabForManualModal = 1;
-        let myStudentName = localStorage.getItem('akkour_penalty_my_name') || '';
-        let studentActiveTab = 'watch';
-        let remainingSeconds = 60;
-        let shotTimerInterval = null;
-        let roundCountdownInterval = null;
-
-        function returnToCurrentTeacherView() {
-            if (state.teacherMode === 'points') {
-                renderPointsTeacherMode();
-            } else {
-                renderTeacherDashboard();
-            }
-        }
-
-        function computeTargetFromRounds(roundsCount) {
-            const safeRounds = Math.min(15, Math.max(1, parseInt(roundsCount) || 1));
-            return safeRounds * 3;
-        }
-
-        function ensurePointsDefaults() {
-            studentsList.forEach((s, idx) => {
-                if (!state.studentColors[s]) {
-                    state.studentColors[s] = teamColorPalette[idx % teamColorPalette.length].hex;
-                }
-                if (typeof state.studentPoints[s] !== 'number') {
-                    state.studentPoints[s] = 0;
-                }
-            });
-            if (!Array.isArray(state.roundDates) || state.roundDates.length < 15) {
-                state.roundDates = generateDefaultRoundDates(15);
-            }
-        }
-
-        function showToast(msg) {
-            const t = document.getElementById('toast-notification');
-            if (!t) return;
-            t.innerText = msg;
-            t.classList.remove('hidden');
-            setTimeout(() => { t.classList.add('hidden'); }, 2800);
-        }
-
-        function updateLiveStatusBadgeInHeader() {
-            const badge = document.getElementById('global-live-status-badge');
-            if (!badge) return;
-            if (state.isGameLive || state.isPointsLive) {
-                badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = state.isPointsLive ? "🟢 مباشر (بطولة النقاط مفتوحة)" : "🟢 مباشر (اللعبة مفتوحة)";
-            } else {
-                badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow";
-                badge.innerText = "🔴 المعلم مغلق اللعبة";
-            }
-        }
-
-        function formatRemainingRoundTime() {
-            if (!state.roundEndTimestamp || state.roundEndTimestamp <= Date.now()) {
-                return `${state.roundDurationHours || 24} ساعة (من 12:00 ص في تاريخ الجولة)`;
+            for (let i = 0; i < count; i++) {
+                arr.push(`${i + 1}/7`); } return arr; }  function derivePointsPerQuestionFromCount(qCount) { const c = Number(qCount) \vert{}\vert{} 1; if (c === 2) return 1.5; if (c === 1) return 3; return Number((3 / c).toFixed(2)); }  let state = { view: 'home', teacherMode: 'penalty', isGameLive: false, isPointsLive: false, teamsCount: 2, teams: [ { id: 1, name: 'الفريق الأزرق', color: '#2563eb', score: 0 }, { id: 2, name: 'الفريق الأصفر', color: '#eab308', score: 0 } ], shotTimeMinutes: 1, totalKicksPerTeam: 5,  // إعدادات بطولة جمع النقاط فقط (ركلات الترجيح تبقى جولة واحدة متزامنة) totalChampionshipRounds: 1, currentChampionshipRound: 1, questionsPerRoundCount: 1, perRoundQuestionCounts: [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], hijriRoundDates: generateDefaultHijriDates(15), pointsPerQuestion: 3, roundDurationHours: 24, roundStartTimestamp: 0, roundEndTimestamp: 0,  selectedSubjectFilter: 'all', selectedQuestionIndices: [], usedQuestionIndices: [], activeShooter: '', activeTeamId: 1, activeQuestion: { text: "في انتظار اختيار المعلم للبطل المسدد...", options: ["صح", "خطأ"], correctIndex: 0 }, isShootingOpen: false, lastShotResult: '🟢 الساحة نشطة وجاهزة — بانتظار اختيار المعلم للبطل...', studentAssignments: {}, studentResults: {}, isTournamentFinished: false,  pointsTarget: 3, pointsRoundOpen: false, pointsRoundNumber: 1, pointsQuestion: { text: "في انتظار فتح جولة النقاط من المعلم...", options: ["صح", "خطأ"], correctIndex: 0 }, roundQuestionsList: [], studentColors: {}, studentPoints: {}, pointsAnsweredThisRound: {} };  let pendingShooter = ''; let pendingTeamId = 1; let activeTabForManualModal = 1; let myStudentName = localStorage.getItem('akkour_penalty_my_name') \vert{}\vert{} ''; let studentActiveTab = 'watch'; let remainingSeconds = 60; let shotTimerInterval = null; let roundCountdownInterval = null; let studentDraftAnswers = {};  function returnToCurrentTeacherView() { if (state.teacherMode === 'points') { renderPointsTeacherMode(); } else { renderTeacherDashboard(); } }  function getRoundQuestionsCount(roundNum) { const idx = Math.max(0, (Number(roundNum) \vert{}\vert{} 1) - 1); if (Array.isArray(state.perRoundQuestionCounts) && state.perRoundQuestionCounts[idx] !== undefined) { return Math.min(5, Math.max(1, Number(state.perRoundQuestionCounts[idx]) \vert{}\vert{} 1)); } return Math.min(5, Math.max(1, Number(state.questionsPerRoundCount) \vert{}\vert{} 1)); }  function syncPointsRuleForActiveRound() { const qCount = getRoundQuestionsCount(state.currentChampionshipRound); state.questionsPerRoundCount = qCount; state.pointsPerQuestion = derivePointsPerQuestionFromCount(qCount); state.pointsTarget = Number((Math.max(1, Number(state.totalChampionshipRounds) \vert{}\vert{} 1) * 3).toFixed(1)); }  function ensurePointsDefaults() { studentsList.forEach((s, idx) => { if (!state.studentColors[s]) { state.studentColors[s] = teamColorPalette[idx \% teamColorPalette.length].hex; } if (typeof state.studentPoints[s] !== 'number') { state.studentPoints[s] = 0; } }); if (!Array.isArray(state.hijriRoundDates) \vert{}\vert{} state.hijriRoundDates.length < 15) { state.hijriRoundDates = generateDefaultHijriDates(15); } if (!Array.isArray(state.perRoundQuestionCounts) \vert{}\vert{} state.perRoundQuestionCounts.length < 15) { state.perRoundQuestionCounts = [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]; } syncPointsRuleForActiveRound(); }  function enforceDailyCutoffAndWindow() { if (!state.pointsRoundOpen \vert{}\vert{} !state.roundEndTimestamp) return; const now = Date.now(); if (now >= state.roundEndTimestamp) { state.pointsRoundOpen = false; if (state.currentChampionshipRound < state.totalChampionshipRounds) { state.currentChampionshipRound++; state.pointsRoundNumber = state.currentChampionshipRound; syncPointsRuleForActiveRound(); } pushStateToCloud("⏰ انتهى وقت الجولة (11:59 مساءً) وأُغلقت تلقائياً لمنع الدخول المتأخر."); } }  function showToast(msg) { const t = document.getElementById('toast-notification'); if (!t) return; t.innerText = msg; t.classList.remove('hidden'); setTimeout(() => { t.classList.add('hidden'); }, 2800); }  function updateLiveStatusBadgeInHeader() { const badge = document.getElementById('global-live-status-badge'); if (!badge) return; if (state.isGameLive && state.isPointsLive) { badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse"; badge.innerText = "🟢 مباشر (ركلات الترجيح + جمع النقاط مفتوحتان)"; } else if (state.isPointsLive) { badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse"; badge.innerText = "🟢 مباشر (بطولة جمع النقاط مفتوحة)"; } else if (state.isGameLive) { badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse"; badge.innerText = "🟢 مباشر (ركلات الترجيح مفتوحة)"; } else { badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow"; badge.innerText = "🔴 المعلم مغلق اللعبة"; } }  function formatRemainingRoundTime() { if (!state.roundEndTimestamp \vert{}\vert{} state.roundEndTimestamp <= Date.now()) { return `12:00 ص إلى 11:59 م (${state.roundDurationHours || 24}س)`;
             }
             const diffMs = Math.max(0, state.roundEndTimestamp - Date.now());
             const totalSecs = Math.floor(diffMs / 1000);
             const hrs = Math.floor(totalSecs / 3600);
             const mins = Math.floor((totalSecs % 3600) / 60);
             const secs = totalSecs % 60;
-            return `${hrs}س : ${mins < 10 ? '0' : ''}${mins}د : ${secs < 10 ? '0' : ''}${secs}ث`;
-        }
-
-        function startRoundCountdownTicker() {
-            if (roundCountdownInterval) clearInterval(roundCountdownInterval);
-            roundCountdownInterval = setInterval(() => {
-                const el = document.getElementById('round-duration-countdown');
-                if (el) el.innerText = formatRemainingRoundTime();
-            }, 1000);
-        }
-
-        function playGoalCelebrationAudioAndVisuals() {
-            try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const now = audioCtx.currentTime;
-                [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-                    g.gain.setValueAtTime(0.4, now + idx * 0.12);
-                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4);
-                    osc.connect(g); g.connect(audioCtx.destination);
-                    osc.start(now + idx * 0.12);
-                    osc.stop(now + idx * 0.12 + 0.4);
-                });
-            } catch(e) {}
-
-            try {
-                confetti({ particleCount: 200, spread: 120, origin: { y: 0.5 } });
-                triggerMegaFireworksVisuals();
-            } catch(e) {}
-        }
-
-        function playTournamentWinAudioAndVisuals() {
-            try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const now = audioCtx.currentTime;
-                [440, 554.37, 659.25, 880, 1108.73, 1318.51].forEach((freq, idx) => {
-                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.15);
-                    g.gain.setValueAtTime(0.5, now + idx * 0.15);
-                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.15 + 0.6);
-                    osc.connect(g); g.connect(audioCtx.destination);
-                    osc.start(now + idx * 0.15);
-                    osc.stop(now + idx * 0.15 + 0.6);
-                });
-            } catch(e) {}
-
-            try {
-                let count = 0;
-                let interval = setInterval(() => {
-                    confetti({ particleCount: 120, spread: 150, origin: { x: Math.random(), y: Math.random() * 0.5 } });
-                    count++;
-                    if (count > 6) clearInterval(interval);
-                }, 300);
-                triggerMegaFireworksVisuals();
-            } catch(e) {}
-        }
-
-        function triggerMegaFireworksVisuals() {
-            const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#ec4899', '#a855f7'];
-            for (let i = 0; i < 30; i++) {
-                const fw = document.createElement('div');
-                fw.className = 'mega-firework';
-                fw.style.left = Math.random() * 90 + 5 + '%';
-                fw.style.top = Math.random() * 80 + 10 + '%';
-                fw.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-                fw.style.boxShadow = `0 0 25px ${fw.style.backgroundColor}`;
+            return `${hrs}س : ${mins < 10 ? '0' : ''}${mins}د : ${secs < 10 ? '0' : ''}${secs}ث (تغلق 11:59 م)`; }  function startRoundCountdownTicker() { if (roundCountdownInterval) clearInterval(roundCountdownInterval); roundCountdownInterval = setInterval(() => { enforceDailyCutoffAndWindow(); const el = document.getElementById('round-duration-countdown'); if (el) el.innerText = formatRemainingRoundTime(); }, 1000); }  function playGoalCelebrationAudioAndVisuals() { try { const audioCtx = new (window.AudioContext \vert{}\vert{} window.webkitAudioContext)(); const now = audioCtx.currentTime; [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => { const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + idx * 0.12); g.gain.setValueAtTime(0.4, now + idx * 0.12); g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4); osc.connect(g); g.connect(audioCtx.destination); osc.start(now + idx * 0.12); osc.stop(now + idx * 0.12 + 0.4); }); } catch(e) {}  try { confetti({ particleCount: 200, spread: 120, origin: { y: 0.5 } }); triggerMegaFireworksVisuals(); } catch(e) {} }  function playTournamentWinAudioAndVisuals() { try { const audioCtx = new (window.AudioContext \vert{}\vert{} window.webkitAudioContext)(); const now = audioCtx.currentTime; [440, 554.37, 659.25, 880, 1108.73, 1318.51].forEach((freq, idx) => { const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, now + idx * 0.15); g.gain.setValueAtTime(0.5, now + idx * 0.15); g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.15 + 0.6); osc.connect(g); g.connect(audioCtx.destination); osc.start(now + idx * 0.15); osc.stop(now + idx * 0.15 + 0.6); }); } catch(e) {}  try { let count = 0; let interval = setInterval(() => { confetti({ particleCount: 120, spread: 150, origin: { x: Math.random(), y: Math.random() * 0.5 } }); count++; if (count > 6) clearInterval(interval); }, 300); triggerMegaFireworksVisuals(); } catch(e) {} }  function triggerMegaFireworksVisuals() { const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#ec4899', '#a855f7']; for (let i = 0; i < 30; i++) { const fw = document.createElement('div'); fw.className = 'mega-firework'; fw.style.left = Math.random() * 90 + 5 + '\%'; fw.style.top = Math.random() * 80 + 10 + '\%'; fw.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)]; fw.style.boxShadow = `0 0 25px ${fw.style.backgroundColor}`;
                 document.body.appendChild(fw);
                 setTimeout(() => { fw.remove(); }, 1200);
             }
@@ -709,7 +408,6 @@
                     if (Array.isArray(data.customMasterQuestionBank) && data.customMasterQuestionBank.length > 0) {
                         masterQuestionBank = data.customMasterQuestionBank.map(q => ({
                             subject: q.subject || 'لغتي',
-                            unit: q.unit || (q.subject === 'إسلامية' ? 'إسلامية' : 'الوحدة الأولى'),
                             text: q.text || '',
                             options: Array.isArray(q.options) ? q.options : Object.values(q.options || ["صح", "خطأ"]),
                             correctIndex: Number(q.correctIndex || 0)
@@ -723,11 +421,11 @@
                     if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 1;
                     if (data.currentChampionshipRound) state.currentChampionshipRound = Number(data.currentChampionshipRound) || 1;
                     if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 1;
+                    if (Array.isArray(data.perRoundQuestionCounts)) state.perRoundQuestionCounts = data.perRoundQuestionCounts;
+                    if (Array.isArray(data.hijriRoundDates)) state.hijriRoundDates = data.hijriRoundDates;
                     if (data.pointsPerQuestion) state.pointsPerQuestion = Number(data.pointsPerQuestion) || 3;
-                    if (Array.isArray(data.roundDates) && data.roundDates.length > 0) {
-                        state.roundDates = data.roundDates;
-                    }
                     if (data.roundDurationHours) state.roundDurationHours = Number(data.roundDurationHours) || 24;
+                    if (data.roundStartTimestamp) state.roundStartTimestamp = Number(data.roundStartTimestamp) || 0;
                     if (data.roundEndTimestamp) state.roundEndTimestamp = Number(data.roundEndTimestamp) || 0;
                     if (Array.isArray(data.roundQuestionsList)) state.roundQuestionsList = data.roundQuestionsList;
                     if (data.selectedSubjectFilter) state.selectedSubjectFilter = data.selectedSubjectFilter;
@@ -762,9 +460,7 @@
                         state.isTournamentFinished = data.isTournamentFinished;
                     }
 
-                    if (data.pointsTarget) state.pointsTarget = Number(data.pointsTarget) || computeTargetFromRounds(state.totalChampionshipRounds);
-                    else state.pointsTarget = computeTargetFromRounds(state.totalChampionshipRounds);
-
+                    if (data.pointsTarget) state.pointsTarget = Number(data.pointsTarget) || (state.totalChampionshipRounds * 3);
                     if (typeof data.pointsRoundOpen === 'boolean') state.pointsRoundOpen = data.pointsRoundOpen;
                     if (data.pointsRoundNumber) state.pointsRoundNumber = data.pointsRoundNumber;
                     if (data.pointsQuestion && data.pointsQuestion.text) {
@@ -777,8 +473,8 @@
                     state.studentColors = data.studentColors || {};
                     state.studentPoints = data.studentPoints || {};
                     state.pointsAnsweredThisRound = data.pointsAnsweredThisRound || {};
-                    state.studentRoundProgress = data.studentRoundProgress || {};
                     ensurePointsDefaults();
+                    enforceDailyCutoffAndWindow();
 
                     updateLiveStatusBadgeInHeader();
                     updateCurrentViewFromState();
@@ -812,11 +508,7 @@
         function updateTimerDisplayInUI() {
             const mins = Math.floor(remainingSeconds / 60);
             const secs = remainingSeconds % 60;
-            const formattedTime = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-
-            const timerElStudent = document.getElementById('shot-timer-badge');
-            if (timerElStudent) {
-                timerElStudent.innerText = `⏱️ الوقت المتبقي: ${formattedTime}`;
+            const formattedTime = `${mins}:${secs < 10 ? '0' : ''}${secs}`;  const timerElStudent = document.getElementById('shot-timer-badge'); if (timerElStudent) { timerElStudent.innerText = `⏱️ الوقت المتبقي: ${formattedTime}`;
             }
 
             const miniTimer = document.getElementById('mini-giant-timer');
@@ -836,9 +528,11 @@
                 totalChampionshipRounds: state.totalChampionshipRounds,
                 currentChampionshipRound: state.currentChampionshipRound,
                 questionsPerRoundCount: state.questionsPerRoundCount,
+                perRoundQuestionCounts: state.perRoundQuestionCounts,
+                hijriRoundDates: state.hijriRoundDates,
                 pointsPerQuestion: state.pointsPerQuestion,
-                roundDates: state.roundDates,
                 roundDurationHours: state.roundDurationHours,
+                roundStartTimestamp: state.roundStartTimestamp,
                 roundEndTimestamp: state.roundEndTimestamp,
                 roundQuestionsList: state.roundQuestionsList,
                 selectedSubjectFilter: state.selectedSubjectFilter,
@@ -859,7 +553,6 @@
                 studentColors: state.studentColors,
                 studentPoints: state.studentPoints,
                 pointsAnsweredThisRound: state.pointsAnsweredThisRound,
-                studentRoundProgress: state.studentRoundProgress,
                 updatedAt: Date.now()
             };
             penaltyRef.set(payload).then(() => {
@@ -884,7 +577,7 @@
                         toggleBtn.className = state.isGameLive
                             ? "bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border border-emerald-200 cursor-pointer"
                             : "bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border border-rose-200 cursor-pointer";
-                        toggleBtn.innerHTML = state.isGameLive ? "🟢 مباشر (اضغط لإغلاق اللعبة)" : "🔴 اللعبة مغلقة (اضغط لفتحها)";
+                        toggleBtn.innerHTML = state.isGameLive ? "🟢 مباشر (اضغط لإغلاق ركلات الترجيح)" : "🔴 ركلات الترجيح مغلقة (اضغط لفتحها)";
                     }
                 }
             } else if (state.view === 'student') {
@@ -968,8 +661,7 @@
                             🏆 ركلات الترجيح وبطولة جمع النقاط
                         </div>
                         <div class="flex flex-wrap justify-center gap-2">
-                            ${penaltyBadge}
-                            ${pointsBadge}
+                            ${penaltyBadge}${pointsBadge}
                         </div>
                     </div>
                     <div class="space-y-1.5">
@@ -1063,32 +755,111 @@
             state.isGameLive = !state.isGameLive;
             updateLiveStatusBadgeInHeader();
             renderTeacherDashboard();
-            pushStateToCloud(state.isGameLive ? "🟢 تم فتح لعبة ركلات الترجيح للاعبين!" : "🔴 تم إغلاق لعبة ركلات الترجيح!");
+            pushStateToCloud(state.isGameLive ? "🟢 تم فتح ركلات الترجيح للطلاب!" : "🔴 تم إغلاق ركلات الترجيح!");
         }
 
         function togglePointsLiveStatus() {
             state.isPointsLive = !state.isPointsLive;
             updateLiveStatusBadgeInHeader();
             renderPointsTeacherMode();
-            pushStateToCloud(state.isPointsLive ? "🟢 تم فتح بطولة جمع النقاط للاعبين!" : "🔴 تم إغلاق بطولة جمع النقاط!");
+            pushStateToCloud(state.isPointsLive ? "🟢 تم فتح بطولة جمع النقاط للطلاب!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
-        function onChangeRoundDateItem(roundIdx, isoDateVal) {
+        // ==================== جدول الجولات الهجري وتخصيص أسئلة كل جولة (بطولة النقاط فقط) ====================
+        function onChangeHijriDateItem(roundIdx, hijriStr) {
             ensurePointsDefaults();
-            state.roundDates[roundIdx] = isoDateVal;
-            pushStateToCloud(`📅 تم حفظ تاريخ الجولة (${roundIdx + 1}) بالهجري: ${formatHijriDateFromIso(isoDateVal)}`);
+            state.hijriRoundDates[roundIdx] = hijriStr.trim() || `${roundIdx + 1}/7`;
+            pushStateToCloud(`📅 تم تحديث التاريخ الهجري للجولة (${roundIdx + 1}) إلى (${state.hijriRoundDates[roundIdx]})!`);
         }
 
-        function onChangeHijriQuickText(roundIdx, hijriStr) {
+        function onChangePerRoundQuestionsCount(roundIdx, qCountVal) {
             ensurePointsDefaults();
-            const currentIso = state.roundDates[roundIdx] || generateDefaultRoundDates(15)[roundIdx];
-            const convertedIso = parseHijriInputToIso(hijriStr, currentIso);
-            state.roundDates[roundIdx] = convertedIso;
-            returnToCurrentTeacherView();
-            pushStateToCloud(`📅 تم تحديث تاريخ الجولة (${roundIdx + 1}) بالهجري: ${formatHijriDateFromIso(convertedIso)}`);
+            const safeQ = Math.min(5, Math.max(1, parseInt(qCountVal) || 1));
+            state.perRoundQuestionCounts[roundIdx] = safeQ;
+            if ((roundIdx + 1) === Number(state.currentChampionshipRound)) {
+                syncPointsRuleForActiveRound();
+            }
+            const ptsPerQ = derivePointsPerQuestionFromCount(safeQ);
+            renderPointsTeacherMode();
+            pushStateToCloud(`❓ الجولة (${roundIdx + 1}): (${safeQ}) ${safeQ === 1 ? 'سؤال (3 نقاط)' : safeQ === 2 ? 'سؤالان (1.5 نقطة لكل سؤال)' : `أسئلة (${ptsPerQ} ن/سؤال)`}`); }  function buildPointsRoundsScheduleHTML(isTeacherEditable = false) { ensurePointsDefaults(); const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) \vert{}\vert{} 1)); let rows = ''; for (let r = 0; r < count; r++) { const rNum = r + 1; const hDate = state.hijriRoundDates[r] \vert{}\vert{} `${rNum}/7`;
+                const qInRound = getRoundQuestionsCount(rNum);
+                const ptsEach = derivePointsPerQuestionFromCount(qInRound);
+                const isCurrent = (Number(state.currentChampionshipRound) === rNum);
+
+                const dateControl = isTeacherEditable
+                    ? `<input type="text" value="${hDate}" onchange="onChangeHijriDateItem(${r}, this.value)" placeholder="مثال: 1/7" class="w-20 bg-slate-900 border border-amber-400/50 rounded-lg px-2 py-1 text-[11px] font-black text-amber-200 text-center">`
+                    : `<span class="text-[11px] font-black text-amber-300">${hDate} هـ</span>`;
+
+                const qControl = isTeacherEditable
+                    ? `<select onchange="onChangePerRoundQuestionsCount(${r}, this.value)" class="bg-slate-900 border border-emerald-400/50 rounded-lg px-2 py-1 text-[11px] font-black text-emerald-300 cursor-pointer">
+                        <option value="1" ${qInRound === 1 ? 'selected' : ''}>1 سؤال (3 ن)</option>
+                        <option value="2" ${qInRound === 2 ? 'selected' : ''}>2 سؤالان (1.5 ن)</option>
+                        <option value="3" ${qInRound === 3 ? 'selected' : ''}>3 أسئلة</option>
+                        <option value="4" ${qInRound === 4 ? 'selected' : ''}>4 أسئلة</option>
+                        <option value="5" ${qInRound === 5 ? 'selected' : ''}>5 أسئلة</option>
+                       </select>`
+                    : `<span class="text-[10px] font-bold text-emerald-300">${qInRound === 1 ? 'سؤال واحد (3 ن)' : qInRound === 2 ? 'سؤالان (1.5 ن لكل سؤال)' : `${qInRound} أسئلة (${ptsEach} ن)`}</span>`;
+
+                rows += `
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${isCurrent ? 'bg-emerald-950/60 border-emerald-400' : 'bg-slate-950/80 border-white/10'} text-xs flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded text-[10px]">الجولة ${rNum}</span>
+                            <span class="font-bold text-white">التاريخ الهجري: <strong class="text-amber-300">${hDate}</strong></span>${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-black">الجارية</span>' : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            ${dateControl}${qControl}
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="bg-slate-950/85 border border-sky-400/40 rounded-xl p-2.5 space-y-1.5 text-right">
+                    <div class="flex justify-between items-center flex-wrap gap-1">
+                        <span class="text-xs font-black text-sky-300">📅 جدول جولات البطولة بالتاريخ الهجري والأسئلة (${count}${count === 1 ? 'جولة' : count === 2 ? 'جولتان' : 'جولات'}):</span>
+                        <span class="text-[10px] text-emerald-300 font-bold">تبدأ 12:00 ص وتغلق 11:59 م</span>
+                    </div>
+                    <div class="space-y-1 max-h-44 overflow-y-auto pr-0.5">
+                        ${rows}
+                    </div>
+                </div>
+            `;
         }
 
-        function buildGregorianRoundsScheduleHTML(isTeacherEditable = false) {
+        function buildPointsRoundsToolsPanel() {
             ensurePointsDefaults();
-            const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
-            const todayHijri = date
+            let roundsOptionsHtml = '';
+            for (let r = 1; r <= 15; r++) {
+                const label = r === 1 ? 'جولة واحدة (1)' : r === 2 ? 'جولتان (2)' : `${r} جولات`;
+                roundsOptionsHtml += `<option value="${r}" ${Number(state.totalChampionshipRounds) === r ? 'selected' : ''}>${label}</option>`; }  let activeRoundOptionsHtml = ''; for (let ar = 1; ar <= Number(state.totalChampionshipRounds \vert{}\vert{} 1); ar++) { const hLbl = state.hijriRoundDates[ar - 1] \vert{}\vert{} `${ar}/7`;
+                const qLbl = getRoundQuestionsCount(ar);
+                activeRoundOptionsHtml += `<option value="${ar}" ${Number(state.currentChampionshipRound) === ar ? 'selected' : ''}>الجولة ${ar} من ${state.totalChampionshipRounds} (${hLbl} هـ • ${qLbl}${qLbl === 2 ? 'سؤالان' : 'سؤال'})</option>`;
+            }
+
+            const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
+            const activePtsEach = derivePointsPerQuestionFromCount(activeQCount);
+            const { first } = getPointsLeaderGapInfo();
+
+            return `
+                <div class="bg-amber-950/35 border-2 border-amber-400/55 rounded-2xl p-3 space-y-2.5 text-right">
+                    <div class="flex justify-between items-center flex-wrap gap-1.5">
+                        <span class="text-xs font-black text-amber-300">🎛️ أدوات الجولات والوقت والأسئلة:</span>
+                        <span class="bg-emerald-950 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full text-[11px] font-black">
+                            نقاط البطولة: ${state.pointsTarget} نقطة • كل سؤال صح = ${activePtsEach} نقطة
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                        <div class="bg-slate-950/90 border border-amber-400/40 rounded-xl p-2 space-y-1">
+                            <label class="text-[11px] font-black text-amber-300 block">🔁 1. اختيار عدد الجولات (1 - 15):</label>
+                            <select id="icon-rounds-select" onchange="onChangeRoundsCountIcon(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-lg p-2 text-xs font-bold text-white cursor-pointer">
+                                ${roundsOptionsHtml}
+                            </select>
+                            <select id="icon-active-round-select" onchange="onChangeActiveRoundIcon(this.value)" class="w-full bg-slate-900 border border-white/15 rounded-lg p-1.5 text-[11px] font-bold text-emerald-300 cursor-pointer">
+                                ${activeRoundOptionsHtml}
+                            </select>
+                        </div>
+
+                        <div class="bg-slate-950/90 border border-sky-400/40 rounded-xl p-2 space-y-1">
+                            <label class="text-[11px] font-black text-sky-300 block">⏰ 2. وقت محدد لكل جولة (12 ص - 11:59 م):</label>
+                            <select
