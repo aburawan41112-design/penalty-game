@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ركلات الترجيح وبطولة جمع النقاط - أ. عبد الله محمد عكور</title>
+    <title>بطولة جمع النقاط - أ. عبد الله محمد عكور</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -14,26 +14,6 @@
         body { background-color: #1e1035; min-height: 100vh; color: #ffffff; user-select: none; overflow-x: hidden; }
         .purple-backdrop { background: radial-gradient(circle at top, #3b1d6e 0%, #1e1035 55%, #130924 100%); min-height: 100vh; }
         .quiz-main-card { background-color: #11221c; border: 3px solid #23473a; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75); }
-        .goal-frame {
-            border-top: 10px solid #f8fafc;
-            border-left: 10px solid #f8fafc;
-            border-right: 10px solid #f8fafc;
-            box-shadow: 0 -4px 15px rgba(0,0,0,0.4), inset 0 8px 20px rgba(0,0,0,0.5);
-            background-color: rgba(6, 78, 59, 0.65);
-            background-image: linear-gradient(0deg, rgba(255,255,255,0.32) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255,255,255,0.32) 1.5px, transparent 1.5px);
-            background-size: 16px 16px;
-            position: relative;
-        }
-        .goal-frame-mini {
-            border-top: 7px solid #f8fafc;
-            border-left: 7px solid #f8fafc;
-            border-right: 7px solid #f8fafc;
-            box-shadow: 0 -3px 10px rgba(0,0,0,0.4), inset 0 6px 14px rgba(0,0,0,0.5);
-            background-color: rgba(6, 78, 59, 0.7);
-            background-image: linear-gradient(0deg, rgba(255,255,255,0.28) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.28) 1px, transparent 1px);
-            background-size: 12px 12px;
-            position: relative;
-        }
         .corner-btn {
             background: #ffffff;
             color: #064e3b;
@@ -41,7 +21,7 @@
             box-shadow: 0 6px 16px rgba(0,0,0,0.45);
             transition: all 0.15s ease;
             cursor: pointer;
-            min-height: 64px;
+            min-height: 58px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -49,22 +29,9 @@
             padding: 10px;
         }
         .corner-btn:hover, .corner-btn:active {
-            transform: scale(1.03);
+            transform: scale(1.02);
             background: #fef08a;
             color: #0f172a;
-        }
-        .corner-btn-mini {
-            background: #ffffff;
-            color: #064e3b;
-            border: 2px solid #facc15;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
-            min-height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 6px 10px;
-            pointer-events: none;
         }
         #toast-notification {
             position: fixed;
@@ -90,6 +57,9 @@
     <header class="w-full max-w-7xl bg-[#2a174a]/95 px-4 py-2 rounded-2xl shadow-lg flex justify-between items-center border border-purple-400/30 z-40 flex-wrap gap-2">
         <span class="text-xs md:text-sm font-black text-white">أ. عبد الله محمد عكور</span>
         <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="randomizeStudentColors()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-black px-3 py-1 rounded-full border border-purple-200 shadow cursor-pointer">
+                🎨 ألوان عشوائية
+            </button>
             <span id="global-live-status-badge" class="bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow">🔴 المعلم مغلق اللعبة</span>
             <span id="global-cloud-status" class="bg-emerald-950 text-emerald-300 text-[11px] font-black px-3 py-1 rounded-full border border-emerald-400/50">🟢 مزامنة فورية نشطة</span>
             <span class="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full shadow">الصف الثالث الابتدائي • ثالث ١</span>
@@ -102,42 +72,59 @@
         <div id="right-wing-team" class="lg:col-span-3 bg-[#11221c]/95 border-2 border-emerald-500/50 rounded-2xl p-3 flex flex-col justify-between shadow-xl text-right order-3"></div>
     </main>
 
-    <div id="approval-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#1b1035] border-2 border-emerald-400 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-white">
-            <h3 class="text-lg font-black text-emerald-300">⚽ اعتماد دور التسديد للبطل</h3>
-            <p id="modal-approval-text" class="text-sm font-bold text-amber-200 leading-relaxed">هل تريد موافقة وإرسال دور التسديد للاعب المحدد مع سؤاله العشوائي لفتحه لديه فوراً؟</p>
-            <div class="flex gap-3 pt-2">
-                <button type="button" onclick="confirmAndBroadcastShooter()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 rounded-xl text-sm shadow-lg border border-emerald-300 cursor-pointer">✅ موافقة وإرسال للاعب</button>
-                <button type="button" onclick="document.getElementById('approval-modal').classList.add('hidden')" class="bg-rose-800 hover:bg-rose-700 text-white font-bold py-3.5 px-5 rounded-xl text-sm cursor-pointer">إلغاء</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="manual-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#1b1035] border-2 border-sky-400 rounded-3xl max-w-3xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
-            <h3 class="text-lg font-black text-sky-300">🟦 التوزيع اليدوي للاعبين بالمربعات (29 لاعباً)</h3>
-            <p class="text-xs text-purple-200">اختر الفريق المطلوب أولاً، ثم اضغط على أسماء اللاعبين لإسنادهم إليه:</p>
-            <div class="flex justify-center gap-2 flex-wrap" id="modal-teams-tabs"></div>
-            <div id="modal-students-grid" class="grid grid-cols-2 md:grid-cols-3 gap-2 text-right max-h-80 overflow-y-auto bg-black/50 p-3 rounded-2xl border border-white/20"></div>
-            <button type="button" onclick="document.getElementById('manual-modal').classList.add('hidden'); pushStateToCloud('✅ تم حفظ وتعميم التوزيع اليدوي سحابياً!'); returnToCurrentTeacherView();" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-3 px-8 rounded-xl text-sm cursor-pointer">حفظ وتعميم التوزيع ✓</button>
-        </div>
-    </div>
-
+    <!-- نافذة بنك الأسئلة الموحد (115 سؤالاً - ثالث ابتدائي فصل أول) -->
     <div id="questions-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#1b1035] border-2 border-sky-400 rounded-3xl max-w-3xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
-            <h3 class="text-lg font-black text-sky-300">📥 بنك الأسئلة الموحد - الفصل الدراسي الأول</h3>
+        <div class="bg-[#1b1035] border-2 border-sky-400 rounded-3xl max-w-4xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-white/15 pb-2 flex-wrap gap-2">
+                <h3 class="text-base md:text-lg font-black text-sky-300">📥 بنك الأسئلة الموحد (115 سؤالاً) - لغتي والإسلامية (فصل أول)</h3>
+                <button type="button" onclick="document.getElementById('questions-modal').classList.add('hidden')" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3 py-1 rounded-xl text-xs cursor-pointer">إغلاق ✕</button>
+            </div>
 
+            <!-- فلاتر المادة والوحدة -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 bg-slate-950/90 p-3 rounded-2xl border border-sky-400/35 text-right">
+                <div>
+                    <label class="text-[11px] text-sky-300 font-black block mb-1">المادة الدراسية (الفصل الأول):</label>
+                    <select id="bank-filter-subject" onchange="onBankFilterChange()" class="w-full bg-slate-900 border border-white/25 rounded-xl p-2 text-xs font-bold text-white">
+                        <option value="all">جميع المواد (لغتي + إسلامية)</option>
+                        <option value="لغتي">مادة لغتي فقط</option>
+                        <option value="إسلامية">الدراسات الإسلامية فقط (توحيد وفقه)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] text-amber-300 font-black block mb-1">اختيار وحدة لغتي (الأولى - الرابعة):</label>
+                    <select id="bank-filter-unit" onchange="onBankFilterChange()" class="w-full bg-slate-900 border border-white/25 rounded-xl p-2 text-xs font-bold text-white">
+                        <option value="all">جميع الوحدات</option>
+                        <option value="الوحدة الأولى">الوحدة الأولى (مكارم الأخلاق)</option>
+                        <option value="الوحدة الثانية">الوحدة الثانية (ربوع من بلادي)</option>
+                        <option value="الوحدة الثالثة">الوحدة الثالثة (أخلاق المسلم)</option>
+                        <option value="الوحدة الرابعة">الوحدة الرابعة (محبة الناس)</option>
+                        <option value="إسلامية">مقرر الإسلامية (الفصل الأول)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- إضافة / تعديل سؤال يدوي -->
             <div class="bg-emerald-950/45 border-2 border-emerald-400/60 rounded-2xl p-3 space-y-2 text-right">
-                <div class="flex justify-between items-center">
+                <div class="flex justify-between items-center flex-wrap gap-2">
                     <span id="manual-q-form-title" class="text-xs font-black text-emerald-300">✍️ إضافة سؤال يدوي جديد:</span>
                     <button type="button" onclick="resetManualQuestionForm()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-amber-200 px-2.5 py-1 rounded-lg font-bold cursor-pointer">تفريغ الخانات</button>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
                     <div>
-                        <label class="text-[11px] text-purple-200 block mb-1">المادة (فصل أول):</label>
+                        <label class="text-[11px] text-purple-200 block mb-1">المادة:</label>
                         <select id="manual-q-subject" class="w-full bg-slate-950 border border-white/25 rounded-xl p-2 text-xs font-bold text-white">
-                            <option value="لغتي">لغتي (الفصل الأول)</option>
-                            <option value="إسلامية">إسلامية (توحيد وفقه - فصل أول)</option>
+                            <option value="لغتي">لغتي</option>
+                            <option value="إسلامية">إسلامية</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-amber-300 block mb-1">الوحدة:</label>
+                        <select id="manual-q-unit" class="w-full bg-slate-950 border border-white/25 rounded-xl p-2 text-xs font-bold text-white">
+                            <option value="الوحدة الأولى">الوحدة الأولى</option>
+                            <option value="الوحدة الثانية">الوحدة الثانية</option>
+                            <option value="الوحدة الثالثة">الوحدة الثالثة</option>
+                            <option value="الوحدة الرابعة">الوحدة الرابعة</option>
+                            <option value="إسلامية">إسلامية</option>
                         </select>
                     </div>
                     <div class="md:col-span-2">
@@ -167,31 +154,38 @@
                 </div>
             </div>
 
-            <div class="flex justify-between items-center bg-black/40 px-4 py-2 rounded-xl border border-white/10 text-xs flex-wrap gap-2">
-                <span class="text-purple-200">حدد أسئلة الجولة:</span>
-                <div class="flex items-center gap-2">
+            <!-- أزرار التحكم داخل بنك الأسئلة -->
+            <div class="flex justify-between items-center bg-black/50 px-4 py-2.5 rounded-xl border border-white/15 text-xs flex-wrap gap-2">
+                <span class="text-purple-200 font-bold">اختيار يدوي أو جماعي لأسئلة الجولة:</span>
+                <div class="flex items-center gap-2 flex-wrap">
                     <span id="selected-q-count" class="bg-emerald-600 text-white font-black px-2.5 py-1 rounded-full">المحدد: 0</span>
-                    <button type="button" onclick="selectAllQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1 rounded text-xs cursor-pointer">تحديد الكل</button>
-                    <button type="button" onclick="clearSelectedQuestions()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold px-3 py-1 rounded text-xs cursor-pointer">إلغاء الكل</button>
+                    <button type="button" onclick="selectAllVisibleQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer">تحديد الكل</button>
+                    <button type="button" onclick="clearSelectedQuestions()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer">إلغاء تحديد الكل</button>
                 </div>
             </div>
+
             <div id="questions-list-container" class="space-y-2 text-right max-h-80 overflow-y-auto bg-black/50 p-3 rounded-2xl border border-white/20"></div>
+
             <div class="flex justify-center gap-3 pt-1">
-                <button type="button" onclick="saveAndCloseQuestionsModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 px-8 rounded-xl text-sm cursor-pointer">✅ حفظ وتعميم الأسئلة</button>
+                <button type="button" onclick="saveAndCloseQuestionsModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 px-8 rounded-xl text-sm shadow-lg border border-emerald-200 cursor-pointer">
+                    💾 حفظ إعدادات الأسئلة وتعميمها
+                </button>
             </div>
         </div>
     </div>
 
+    <!-- نافذة متابعة المتنافسين -->
     <div id="competitors-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-[#1b1035] border-2 border-amber-400 rounded-3xl max-w-4xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-white/15 pb-2">
-                <h3 class="text-base md:text-lg font-black text-amber-300">📊 ترتيب الفرق المتنافسة / جدول الجولات والمنافسين</h3>
+                <h3 class="text-base md:text-lg font-black text-amber-300">📊 ترتيب المتنافسين وجدول الجولات الهجرية</h3>
                 <button type="button" onclick="document.getElementById('competitors-modal').classList.add('hidden')" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer">إغلاق ✕</button>
             </div>
             <div id="competitors-modal-body" class="space-y-3 text-right"></div>
         </div>
     </div>
 
+    <!-- نافذة الرقم السري للمعلم -->
     <div id="pin-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-[#241342] border-2 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl text-white">
             <h3 class="text-lg font-black text-amber-400">🔐 لوحة تحكم المعلم</h3>
@@ -210,7 +204,7 @@
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
-        const penaltyRef = db.ref('penalty_championship_live_v2026_complete_fixed_v3');
+        const pointsRef = db.ref('points_championship_akkour_2026_v4');
 
         const studentsList = [
             "أديب عبدالله العمري", "بتال عبد الرحيم المطيري", "حسام يحيى المالكي", "حسن محمد الدوسري",
@@ -255,25 +249,164 @@
             { name: "خزامي", hex: "#a855f7" }
         ];
 
+        const hijriMonths = [
+            "محرم", "صفر", "ربيع الأول", "ربيع الآخر",
+            "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان",
+            "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
+        ];
+
+        // بنك الأسئلة الموحد: 115 سؤالاً (لغتي وحدات 1-4 + إسلامية توحيد وفقه) - ثالث ابتدائي الفصل الدراسي الأول
+        // كل سؤال مُراجع بدقة لضمان توافق correctIndex مع الخيار الصحيح فعلياً
         const defaultMasterQuestionBank = [
-            { subject: "لغتي", text: "كلمة (الشَّمْس) تبدأ بلام شمسية تُكتب ولا تُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "لغتي", text: "كلمة (القَمَر) تبدأ بلام قمرية تُكتب وتُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "لغتي", text: "كلمة (الطَّعَام) تبدأ بلام شمسية وحرفها الشمسي هو:", options: ["الطاء", "اللام", "الألف", "الميم"], correctIndex: 0 },
-            { subject: "لغتي", text: "كلمة (الْكِتَاب) تبدأ بلام قمرية وحرفها القمري هو:", options: ["الكاف", "التاء", "الباء", "الألف"], correctIndex: 0 },
-            { subject: "لغتي", text: "التاء المربوطة (ة) تُنطق هاءً عند الوقف وتاءً عند الوصل.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", text: "مراتب الدين الإسلامي ثلاث: الإسلام، الإيمان، الإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", text: "عدد أركان الإسلام خمسة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", text: "عدد أركان الإيمان ستة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", text: "نبينا هو محمد صلى الله عليه وسلم ووُلد في مكة المكرمة.", options: ["صح", "خطأ"], correctIndex: 0 },
-            { subject: "إسلامية", text: "عدد الصلوات المفروضة في اليوم والليلة خمس صلوات.", options: ["صح", "خطأ"], correctIndex: 0 }
+            // --- لغتي: الوحدة الأولى (25 سؤالاً) ---
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (الشَّمْسُ) تبدأ بلام شمسية تُكتب ولا تُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (الْقَمَرُ) تبدأ بلام قمرية تُكتب وتُنطق.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الحرف الشمسي في كلمة (الطَّعَامُ) هو:", options: ["الطاء", "اللام", "الألف", "الميم"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الحرف القمري في كلمة (الْكِتَابُ) هو:", options: ["الكاف", "التاء", "الباء", "الألف"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (الْمَدْرَسَةُ) تحتوي على:", options: ["لام قمرية وتاء مربوطة", "لام شمسية وتاء مفتوحة", "لام شمسية وهاء مربوطة", "لا تحتوي على لام"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "ضد كلمة (يُكْرِمُ) هو:", options: ["يُهِينُ", "يُحِبُّ", "يُسَاعِدُ", "يَحْتَرِمُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "مرادف كلمة (آثَرَ) في سلوك الإيثار هو:", options: ["فَضَّلَ غَيْرَهُ عَلَى نَفْسِهِ", "أَخَذَ كُلَّ شَيْءٍ", "غَضِبَ بِسُرْعَةٍ", "تَأَخَّرَ عَنِ الْمَوْعِدِ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "التاء المربوطة (ة) تُنطق هاءً عند الوقف وتاءً عند الوصل.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الكلمة التي تنتهي بتاء مربوطة مما يلي هي:", options: ["مَكْتَبَة", "بِنْت", "أَصْوَات", "بَيْت"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الكلمة التي تنتهي بتاء مفتوحة مما يلي هي:", options: ["بِنْت", "شَجَرَة", "قِصَّة", "حَدِيقَة"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "جمع كلمة (صَدِيقٌ) هو:", options: ["أَصْدِقَاءُ", "صَدِيقَاتٌ", "صِدْقٌ", "مُصَادِقٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "مفرد كلمة (آدَابٌ) هو:", options: ["أَدَبٌ", "أَدِيبٌ", "تَأْدِيبٌ", "مُؤَدَّبٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (الصِّدْقُ) تبدأ بلام شمسية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "أسلوب النهي الصحيح مما يلي هو:", options: ["لَا تَكْذِبْ يَا بُنَيَّ", "اصْدُقْ فِي الْقَوْلِ", "مَا أَجْمَلَ الصِّدْقَ", "هَلْ تَحْفَظُ الْأَمَانَةَ؟"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "أسلوب الاستفهام ينتهي بعلامة:", options: ["؟", "!", "،", "…"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "أسلوب التعجب ينتهي بعلامة:", options: ["!", "؟", "؛", "."], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الكلمة المختومة بألف مقصورة (ى) مما يلي هي:", options: ["هُدَى", "سَمَا", "عَصَا", "دَعَا"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الكلمة المختومة بألف ممدودة (ا) مما يلي هي:", options: ["دَعَا", "مَشَى", "سَعَى", "رَمَى"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الهمزة المتوسطة على واو في كلمة (مُؤْمِنٌ) كُتبت على واو لأن ما قبلها مضموم.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "الهمزة المتوسطة على ياء في كلمة (بِئْرٌ) كُتبت على ياء لأن ما قبلها مكسور.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "مرادف كلمة (تَعَاوُنٌ) هو:", options: ["تَسَانُدٌ وَمُسَاعَدَةٌ", "تَخَاصُمٌ وَتَفَرُّقٌ", "إِهْمَالٌ وَكَسَلٌ", "بُطْءٌ وَتَأَخُّرٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "ضد كلمة (الْأَمَانَةُ) هو:", options: ["الْخِيَانَةُ", "الْوَفَاءُ", "الصِّدْقُ", "الْعَدْلُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "المقطع الساكن في كلمة (يَلْعَبُ) هو:", options: ["يَلْ", "عَـ", "بُ", "لَعَ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "كلمة (النُّورُ) لامها شمسية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الأولى", text: "التنوين بالضم في كلمة (كِتَابٌ) يُنطق نوناً ساكنة في آخر الاسم ويُحذف عند الوقف.", options: ["صح", "خطأ"], correctIndex: 0 },
+
+            // --- لغتي: الوحدة الثانية (25 سؤالاً) ---
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "مفرد كلمة (مُدُنٌ) هو:", options: ["مَدِينَةٌ", "مَيْدَانٌ", "دِينٌ", "مُدَّةٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "جمع كلمة (بَلَدٌ) هو:", options: ["بُلْدَانٌ", "بَلَدَاتٌ", "أَبْلَادٌ", "بَلَدِيَّاتٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "كلمة (الرِّيَاضُ) تبدأ بلام شمسية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "كلمة (الْبَحْرُ) تبدأ بلام قمرية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "مرادف كلمة (رُبُوعٌ) هو:", options: ["أَرْجَاءٌ وَأَمَاكِنُ", "صَحَارٍ قَاحِلَةٌ", "أَوْدِيَةٌ جَافَّةٌ", "جِبَالٌ عَالِيَةٌ فَقَطْ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "ضد كلمة (وَاسِعٌ) هو:", options: ["ضَيِّقٌ", "كَبِيرٌ", "فَسِيحٌ", "رَحْبٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "الحرف المشدد في كلمة (السَّاحِلُ) هو:", options: ["السِّينُ", "الْحَاءُ", "اللَّامُ", "الْأَلِفُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "المد بالألف في كلمة (بِلَادِي) هو:", options: ["الْأَلِفُ بَعْدَ اللَّامِ", "الْيَاءُ فِي الْآخِرِ", "الْبَاءُ فِي الْأَوَّلِ", "الدَّالُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "المد بالياء في كلمة (مَدِينَةٌ) هو:", options: ["الْيَاءُ بَعْدَ الدَّالِ الْمَكْسُورَةِ", "النُّونُ", "التَّاءُ الْمَرْبُوطَةُ", "الْمِيمُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "الكلمة المنونة بتنوين فتح مما يلي هي:", options: ["مَكَاناً", "مَكَانٌ", "مَكَانٍ", "الْمَكَانُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "لا يجتمع التنوين مع (أل) التعريف في الكلمة نفسها.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "مفرد كلمة (أَشْجَارٌ) هو:", options: ["شَجَرَةٌ", "شَجِيرٌ", "شِجَارٌ", "مَشْجَرٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "جمع كلمة (جَبَلٌ) هو:", options: ["جِبَالٌ", "جَبَلَاتٌ", "مُجَبَّلٌ", "أَجْبِلَةٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "الاسم الموصول المناسب للمفرد المذكر مما يلي هو:", options: ["الَّذِي", "الَّتِي", "اللَّذَانِ", "اللَّوَاتِي"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "الاسم الموصول المناسب للمفرد المؤنث مما يلي هو:", options: ["الَّتِي", "الَّذِي", "اللَّتَانِ", "الَّذِينَ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "اسم الإشارة المناسب للقريب المفرد المؤنث هو:", options: ["هَذِهِ", "هَذَا", "هَؤُلَاءِ", "ذَلِكَ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "اسم الإشارة المناسب للقريب المفرد المذكر هو:", options: ["هَذَا", "هَذِهِ", "تِلْكَ", "هَؤُلَاءِ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "مرادف كلمة (زَاهِرَةٌ) هو:", options: ["مُزْدَهِرَةٌ وَمُشْرِقَةٌ", "ذَابِلَةٌ", "مُظْلِمَةٌ", "حَزِينَةٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "ضد كلمة (جَمِيلٌ) هو:", options: ["قَبِيحٌ", "بَدِيعٌ", "حَسَنٌ", "رَائِعٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "كلمة (الزَّهْرَاءُ) لامها شمسية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "تُعد مكة المكرمة والمدينة المنورة من أقدس بقاع الأرض.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "جمع كلمة (وَادٍ) هو:", options: ["أَوْدِيَةٌ", "وُدَّانٌ", "مَوَادُّ", "وَادِيَاتٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "كلمة (مَاءً) عند تنوين الفتح تُكتب بإضافة ألف تنوين لأنها لم تنته بتاء مربوطة أو همزة على ألف.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "كلمة (قِصَّةً) عند تنوين الفتح تُكتب:", options: ["قِصَّةً", "قِصَّةاً", "قِصَّاً", "قِصَّئاً"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثانية", text: "تُكتب همزة (السَّمَاءُ) متطرفة على السطر لأن ما قبلها حرف مد ساكن.", options: ["صح", "خطأ"], correctIndex: 0 },
+
+            // --- لغتي: الوحدة الثالثة (20 سؤالاً) ---
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "مرادف كلمة (الْعَفْوُ) هو:", options: ["التَّسَامُحُ وَالْمُغْفِرَةُ", "الِانْتِقَامُ", "الْقَسْوَةُ", "الْإِسَاءَةُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "ضد كلمة (التَّوَاضُعُ) هو:", options: ["التَّكَبُّرُ", "الْحِلْمُ", "الرِّفْقُ", "الْإِحْسَانُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "مرادف كلمة (الرِّفْقُ) هو:", options: ["اللِّينُ وَاللُّطْفُ", "الشِّدَّةُ", "الْعُنْفُ", "الْغِلْظَةُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "ضد كلمة (يَغْضَبُ) هو:", options: ["يَحْلُمُ وَيَهْدَأُ", "يَثُورُ", "يَنْفَعِلُ", "يَصْرُخُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "كلمة (الْحِلْمُ) تبدأ بلام قمرية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "كلمة (التَّسَامُحُ) تبدأ بلام شمسية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الفعل الماضي من الفعل المضارع (يَعْفُو) هو:", options: ["عَفَا", "يَعْفِي", "عَافٍ", "مَعْفُوٌّ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الفعل المضارع من الفعل الماضي (سَامَحَ) هو:", options: ["يُسَامِحُ", "سَمَاحٌ", "مُسَامِحٌ", "تَسَامُحٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "فعل الأمر من الفعل (يَسْمَعُ) هو:", options: ["اسْمَعْ", "سَمِعَ", "سَامِعٌ", "مَسْمُوعٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "أداة النفي (لَا) في جملة (لَا يُحِبُّ اللَّهُ الْمُعْتَدِينَ) تفيد:", options: ["النَّفْيَ", "الْأَمْرَ", "الِاسْتِفْهَامَ", "التَّعَجُّبَ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "جمع كلمة (خُلُقٌ) هو:", options: ["أَخْلَاقٌ", "خَلْقِيَّاتٌ", "خَالِقُونَ", "مَخْلُوقٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "مفرد كلمة (مَكَارِمُ) هو:", options: ["مَكْرُمَةٌ", "كَرِيمٌ", "إِكْرَامٌ", "تَكْرِيمٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الكلمة التي تحوي مدّاً بالواو مما يلي هي:", options: ["يَقُولُ", "قَلَمٌ", "كِتَابٌ", "بَيْتٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الرفق لا يكون في شيء إلا زانه.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الضمير المنفصل المناسب للمتكلم المفرد هو:", options: ["أَنَا", "أَنْتَ", "هُوَ", "هِيَ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الضمير المنفصل المناسب للمخاطب المفرد المذكر هو:", options: ["أَنْتَ", "أَنْتِ", "أَنَا", "نَحْنُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "الضمير المنفصل المناسب للمخاطبة المفردة المؤنثة هو:", options: ["أَنْتِ", "أَنْتَ", "هُوَ", "هُنَّ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "ضد كلمة (الْإِسَاءَةُ) هو:", options: ["الْإِحْسَانُ", "الْإِضْرَارُ", "الْأَذَى", "الظُّلْمُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "كلمة (الْمُحْسِنُونَ) جمع مذكر سالم.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الثالثة", text: "تُكتب الهمزة في كلمة (سُؤَالٌ) على واو لأنها مفتوحة وما قبلها مضموم.", options: ["صح", "خطأ"], correctIndex: 0 },
+
+            // --- لغتي: الوحدة الرابعة (20 سؤالاً) ---
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "مرادف كلمة (مَحَبَّةٌ) هو:", options: ["مَوَدَّةٌ وَإِخَاءٌ", "كَرَاهِيَةٌ", "بُغْضٌ", "جَفَاءٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "ضد كلمة (الْقَرِيبُ) هو:", options: ["الْبَعِيدُ", "الْمُجَاوِرُ", "الدَّانِي", "الْقُرْبُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "مرادف كلمة (الْجَارُ) هو:", options: ["الْمُجَاوِرُ فِي السَّكَنِ", "الْمُسَافِرُ", "الْغَرِيبُ", "الْعَدُوُّ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "من حقوق الجار الإحسان إليه وكف الأذى عنه.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "جمع كلمة (جَارٌ) هو:", options: ["جِيرَانٌ", "جَارَاتٌ", "أَجْوَارٌ", "مُجَاوِرُونَ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "مفرد كلمة (النَّاسُ) لغوياً في سياق المفرد الجمعي هو:", options: ["إِنْسَانٌ / امْرُؤٌ", "نَاسَةٌ", "مُنَاسَبَةٌ", "تَأْنِيسٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "كلمة (النَّاسُ) تبدأ بلام شمسية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "كلمة (الْإِخَاءُ) تبدأ بلام قمرية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "أسلوب النداء الصحيح مما يلي هو:", options: ["يَا أَخِي، سَاعِدْ جَارَكَ", "مَا أَجْمَلَ الْإِخَاءَ", "لَا تُؤْذِ جَارَكَ", "هَلْ زُرْتَ جَارَكَ؟"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "أداة النداء في جملة (يَا بُنَيَّ) هي:", options: ["يَا", "بُنَيَّ", "لَا", "هَلْ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الضمير (نَحْنُ) يُستخدم للمتكلم الجمع أو المثنى المعظم نفسه.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "ضد كلمة (يُفَرِّقُ) هو:", options: ["يَجْمَعُ وَيُؤَلِّفُ", "يُشَتِّتُ", "يُبَاعِدُ", "يُفَرِّقُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "مرادف كلمة (تَآلُفٌ) هو:", options: ["تَوَادٌّ وَاتِّحَادٌ", "تَنَافُرٌ", "خِلَافٌ", "قَطِيعَةٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الجملة الاسمية تبدأ باسم مثل: (الْجَارُ كَرِيمٌ).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الجملة الفعلية تبدأ بفعل مثل: (يُكْرِمُ الْمُسْلِمُ جَارَهُ).", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الكلمة التي تحتوي على حرف مشدد مما يلي هي:", options: ["مُعَلِّمٌ", "قَلَمٌ", "بَابٌ", "وَلَدٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الكلمة التي تحتوي على تنوين كسر مما يلي هي:", options: ["خَيْرٍ", "خَيْرٌ", "خَيْراً", "الْخَيْرُ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "محبة الناس تجلب الطمأنينة وتقوي الروابط الاجتماعية.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "الفعل الماضي من (يَزُورُ) هو:", options: ["زَارَ", "يَزُورُ", "زُرْ", "زِيَارَةٌ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "كلمة (الْمَوَدَّةُ) تنتهي بتاء مربوطة.", options: ["صح", "خطأ"], correctIndex: 0 },
+
+            // --- الدراسات الإسلامية: توحيد وفقه - الفصل الأول (25 سؤالاً) ---
+            { subject: "إسلامية", unit: "إسلامية", text: "مراتب الدين الإسلامي ثلاث: الإسلام، والإيمان، والإحسان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "عدد أركان الإسلام خمسة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "أول أركان الإسلام هو:", options: ["شهادة أن لا إله إلا الله وأن محمداً رسول الله", "إقام الصلاة", "إيتاء الزكاة", "صوم رمضان"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "عدد أركان الإيمان ستة أركان.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "الإحسان هو أن تعبد الله كأنك تراه فإن لم تكن تراه فإنه يراك.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "نبينا هو محمد صلى الله عليه وسلم ووُلد في مكة المكرمة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "هاجر النبي محمد صلى الله عليه وسلم من مكة المكرمة إلى:", options: ["المدينة المنورة", "الطائف", "الرياض", "تبوك"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "ربنا هو الله وحده لا شريك له وهو الخالق الرازق.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "ديننا هو:", options: ["الإسلام", "اليهودية", "النصرانية", "غير ذلك"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "العبادة هي اسم جامع لكل ما يحبه الله ويرضاه من الأقوال والأعمال الظاهرة والباطنة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "من أمثلة العبادة القلبية:", options: ["محبة الله وخشيته والرجاء فيه", "الركوع", "السجود", "الطواف"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "من أمثلة العبادة القولية:", options: ["الذكر وتلاوة القرآن والدعاء", "الصيام", "الذبح", "السعي"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "الطهارة هي رفع الحدث وإزالة النجاسة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "الماء الطهور هو الباقي على أصل خلقته الذي لم يتغير لونه أو طعمه أو ريحه بنجاسة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "الماء الطهور يُرفع به الحدث وتُزال به النجاسة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "النجاسة هي كل مستقذر يجب على المسلم تطهير بدنه وثوبه ومكانه منه.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "الوضوء شرط لصحة الصلاة.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "أول ما يبدأ به المتوضئ بعد النية هو:", options: ["التسمية (بسم الله)", "مسح الرأس", "غسل الرجلين", "المضمضة"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "الاستنشاق هو جذب الماء بالنفس إلى الأنف، والاستنثار هو إخراجه.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "من فروض الوضوء غسل الوجه كاملاً مع المضمضة والاستنشاق.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "غسل اليدين في الوضوء يكون:", options: ["إلى المرفقين", "إلى الكعبين", "إلى الركبتين", "إلى الكتفين"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "مسح الرأس في الوضوء يشمل كامل الرأس مرة واحدة مع الأذنين.", options: ["صح", "خطأ"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "غسل الرجلين في الوضوء يكون:", options: ["إلى الكعبين", "إلى المرفقين", "إلى السرة", "إلى الفخذين"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "من نواقض الوضوء:", options: ["خروج شيء من السبيلين أو النوم المستغرق", "قراءة القرآن", "السلام باليد", "النظر إلى السماء"], correctIndex: 0 },
+            { subject: "إسلامية", unit: "إسلامية", text: "عدد الصلوات المفروضة في اليوم والليلة خمس صلوات.", options: ["صح", "خطأ"], correctIndex: 0 }
         ];
 
         let masterQuestionBank = defaultMasterQuestionBank.map(q => ({ ...q, options: [...q.options] }));
         let editingQuestionIndex = null;
 
+        // توليد جدول تواريخ هجرية لمدة سنة هجرية كاملة (من 1 إلى 354 يوماً عبر الأشهر الهجرية الـ 12)
+        function generateFullHijriYearDates() {
+            const list = [];
+            for (let m = 0; m < hijriMonths.length; m++) {
+                const monthName = hijriMonths[m];
+                const monthNum = m + 1;
+                for (let d = 1; d <= 29; d++) {
+                    list.push(`${d}/${monthNum} (${monthName})`);
+                }
+            }
+            return list;
+        }
+
+        const fullHijriYearDates = generateFullHijriYearDates();
+
         function generateDefaultHijriDates(count = 15) {
             const arr = [];
-            for (let i = 0; i < count; i++) arr.push(`${i + 1}/7`);
+            for (let i = 0; i < count; i++) {
+                arr.push(fullHijriYearDates[i] || `${i + 1}/1 (محرم)`);
+            }
             return arr;
         }
 
@@ -286,37 +419,21 @@
 
         let state = {
             view: 'home',
-            teacherMode: 'penalty',
-            isGameLive: false,
             isPointsLive: false,
-            teamsCount: 2,
-            teams: [
-                { id: 1, name: 'الفريق الأزرق', color: '#2563eb', score: 0 },
-                { id: 2, name: 'الفريق الأصفر', color: '#eab308', score: 0 }
-            ],
-            shotTimeMinutes: 1,
-            totalKicksPerTeam: 5,
-            totalChampionshipRounds: 1,
+            totalChampionshipRounds: 6,
             currentChampionshipRound: 1,
-            questionsPerRoundCount: 1,
-            perRoundQuestionCounts: [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-            hijriRoundDates: generateDefaultHijriDates(15),
-            pointsPerQuestion: 3,
+            questionsPerRoundCount: 2,
+            perRoundQuestionCounts: [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            hijriRoundDates: ["1/7 (رجب)", "2/7 (رجب)", "3/7 (رجب)", "4/7 (رجب)", "5/7 (رجب)", "6/7 (رجب)", ...generateDefaultHijriDates(15).slice(6)],
+            pointsPerQuestion: 1.5,
             roundDurationHours: 24,
             roundStartTimestamp: 0,
             roundEndTimestamp: 0,
             selectedSubjectFilter: 'all',
+            selectedUnitFilter: 'all',
             selectedQuestionIndices: [],
             usedQuestionIndices: [],
-            activeShooter: '',
-            activeTeamId: 1,
-            activeQuestion: { text: "في انتظار اختيار المعلم للبطل المسدد...", options: ["صح", "خطأ"], correctIndex: 0 },
-            isShootingOpen: false,
-            lastShotResult: '🟢 الساحة نشطة وجاهزة — بانتظار اختيار المعلم للبطل...',
-            studentAssignments: {},
-            studentResults: {},
-            isTournamentFinished: false,
-            pointsTarget: 3,
+            pointsTarget: 18,
             pointsRoundOpen: false,
             pointsRoundNumber: 1,
             pointsQuestion: { text: "في انتظار فتح جولة النقاط من المعلم...", options: ["صح", "خطأ"], correctIndex: 0 },
@@ -326,20 +443,9 @@
             pointsAnsweredThisRound: {}
         };
 
-        let pendingShooter = '';
-        let pendingTeamId = 1;
-        let activeTabForManualModal = 1;
-        let myStudentName = localStorage.getItem('akkour_penalty_my_name') || '';
-        let studentActiveTab = 'watch';
-        let remainingSeconds = 60;
-        let shotTimerInterval = null;
+        let myStudentName = localStorage.getItem('akkour_points_my_name') || '';
         let roundCountdownInterval = null;
         let studentDraftAnswers = {};
-
-        function returnToCurrentTeacherView() {
-            if (state.teacherMode === 'points') renderPointsTeacherMode();
-            else renderTeacherDashboard();
-        }
 
         function getRoundQuestionsCount(roundNum) {
             const idx = Math.max(0, (Number(roundNum) || 1) - 1);
@@ -361,9 +467,14 @@
                 if (!state.studentColors[s]) state.studentColors[s] = teamColorPalette[idx % teamColorPalette.length].hex;
                 if (typeof state.studentPoints[s] !== 'number') state.studentPoints[s] = 0;
             });
-            if (!Array.isArray(state.hijriRoundDates) || state.hijriRoundDates.length < 15) state.hijriRoundDates = generateDefaultHijriDates(15);
+            if (!Array.isArray(state.hijriRoundDates) || state.hijriRoundDates.length < 15) {
+                state.hijriRoundDates = generateDefaultHijriDates(15);
+            }
             if (!Array.isArray(state.perRoundQuestionCounts) || state.perRoundQuestionCounts.length < 15) {
-                state.perRoundQuestionCounts = [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+                state.perRoundQuestionCounts = [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+            }
+            if (!Array.isArray(state.selectedQuestionIndices) || state.selectedQuestionIndices.length === 0) {
+                state.selectedQuestionIndices = masterQuestionBank.map((_, idx) => idx);
             }
             syncPointsRuleForActiveRound();
         }
@@ -392,15 +503,9 @@
         function updateLiveStatusBadgeInHeader() {
             const badge = document.getElementById('global-live-status-badge');
             if (!badge) return;
-            if (state.isGameLive && state.isPointsLive) {
-                badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 مباشر (ركلات الترجيح + جمع النقاط مفتوحتان)";
-            } else if (state.isPointsLive) {
+            if (state.isPointsLive) {
                 badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
                 badge.innerText = "🟢 مباشر (بطولة جمع النقاط مفتوحة)";
-            } else if (state.isGameLive) {
-                badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 مباشر (ركلات الترجيح مفتوحة)";
             } else {
                 badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow";
                 badge.innerText = "🔴 المعلم مغلق اللعبة";
@@ -446,66 +551,34 @@
             try { confetti({ particleCount: 180, spread: 110, origin: { y: 0.5 } }); } catch(e) {}
         }
 
-        function playTournamentWinAudioAndVisuals() {
-            try { confetti({ particleCount: 200, spread: 140, origin: { y: 0.5 } }); } catch(e) {}
-        }
-
         function initFirebaseRealtimeSync() {
-            penaltyRef.on('value', (snapshot) => {
+            pointsRef.on('value', (snapshot) => {
                 const data = snapshot.val();
                 if (!data) return;
                 if (Array.isArray(data.customMasterQuestionBank) && data.customMasterQuestionBank.length > 0) {
                     masterQuestionBank = data.customMasterQuestionBank.map(q => ({
                         subject: q.subject || 'لغتي',
+                        unit: q.unit || (q.subject === 'إسلامية' ? 'إسلامية' : 'الوحدة الأولى'),
                         text: q.text || '',
                         options: Array.isArray(q.options) ? q.options : Object.values(q.options || ["صح", "خطأ"]),
                         correctIndex: Number(q.correctIndex || 0)
                     }));
                 }
-                if (typeof data.isGameLive === 'boolean') state.isGameLive = data.isGameLive;
                 if (typeof data.isPointsLive === 'boolean') state.isPointsLive = data.isPointsLive;
-                if (Array.isArray(data.teams) && data.teams.length >= 2) state.teams = data.teams;
-                state.studentAssignments = data.studentAssignments || {};
-                state.studentResults = data.studentResults || {};
-                if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 1;
+                if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 6;
                 if (data.currentChampionshipRound) state.currentChampionshipRound = Number(data.currentChampionshipRound) || 1;
-                if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 1;
+                if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 2;
                 if (Array.isArray(data.perRoundQuestionCounts)) state.perRoundQuestionCounts = data.perRoundQuestionCounts;
                 if (Array.isArray(data.hijriRoundDates)) state.hijriRoundDates = data.hijriRoundDates;
-                if (data.pointsPerQuestion) state.pointsPerQuestion = Number(data.pointsPerQuestion) || 3;
+                if (data.pointsPerQuestion) state.pointsPerQuestion = Number(data.pointsPerQuestion) || 1.5;
                 if (data.roundDurationHours) state.roundDurationHours = Number(data.roundDurationHours) || 24;
                 if (data.roundStartTimestamp) state.roundStartTimestamp = Number(data.roundStartTimestamp) || 0;
                 if (data.roundEndTimestamp) state.roundEndTimestamp = Number(data.roundEndTimestamp) || 0;
                 if (Array.isArray(data.roundQuestionsList)) state.roundQuestionsList = data.roundQuestionsList;
                 if (data.selectedSubjectFilter) state.selectedSubjectFilter = data.selectedSubjectFilter;
-                state.selectedQuestionIndices = Array.isArray(data.selectedQuestionIndices) ? data.selectedQuestionIndices : [];
-                state.usedQuestionIndices = Array.isArray(data.usedQuestionIndices) ? data.usedQuestionIndices : [];
-                if (data.shotTimeMinutes) state.shotTimeMinutes = data.shotTimeMinutes;
-                if (data.totalKicksPerTeam) state.totalKicksPerTeam = data.totalKicksPerTeam;
-                if (data.activeShooter !== undefined) state.activeShooter = data.activeShooter;
-                if (data.activeTeamId) state.activeTeamId = data.activeTeamId;
-                if (data.activeQuestion && data.activeQuestion.text) {
-                    state.activeQuestion = {
-                        text: data.activeQuestion.text,
-                        options: Array.isArray(data.activeQuestion.options) ? data.activeQuestion.options : Object.values(data.activeQuestion.options || ["صح", "خطأ"]),
-                        correctIndex: Number(data.activeQuestion.correctIndex || 0)
-                    };
-                }
-                if (typeof data.isShootingOpen === 'boolean') {
-                    const wasOpen = state.isShootingOpen;
-                    state.isShootingOpen = data.isShootingOpen;
-                    if (!wasOpen && state.isShootingOpen) {
-                        remainingSeconds = (state.shotTimeMinutes || 1) * 60;
-                        startShotTimer();
-                    } else if (!state.isShootingOpen) {
-                        stopShotTimer();
-                    }
-                }
-                if (data.lastShotResult) state.lastShotResult = data.lastShotResult;
-                if (typeof data.isTournamentFinished === 'boolean') {
-                    if (!state.isTournamentFinished && data.isTournamentFinished) playTournamentWinAudioAndVisuals();
-                    state.isTournamentFinished = data.isTournamentFinished;
-                }
+                if (data.selectedUnitFilter) state.selectedUnitFilter = data.selectedUnitFilter;
+                if (Array.isArray(data.selectedQuestionIndices)) state.selectedQuestionIndices = data.selectedQuestionIndices;
+                if (Array.isArray(data.usedQuestionIndices)) state.usedQuestionIndices = data.usedQuestionIndices;
                 if (data.pointsTarget) state.pointsTarget = Number(data.pointsTarget) || (state.totalChampionshipRounds * 3);
                 if (typeof data.pointsRoundOpen === 'boolean') state.pointsRoundOpen = data.pointsRoundOpen;
                 if (data.pointsRoundNumber) state.pointsRoundNumber = data.pointsRoundNumber;
@@ -522,51 +595,16 @@
                 ensurePointsDefaults();
                 enforceDailyCutoffAndWindow();
                 updateLiveStatusBadgeInHeader();
-                updateCurrentViewFromState();
+                if (state.view === 'home') renderHome();
+                else if (state.view === 'teacher') renderPointsTeacherMode();
+                else if (state.view === 'student') renderStudentPointsArena();
             });
-        }
-
-        function startShotTimer() {
-            stopShotTimer();
-            shotTimerInterval = setInterval(() => {
-                if (remainingSeconds > 0) {
-                    remainingSeconds--;
-                    updateTimerDisplayInUI();
-                } else {
-                    stopShotTimer();
-                    if (state.view === 'student' && state.isShootingOpen && state.activeShooter && isSameStudent(state.activeShooter, myStudentName)) {
-                        alert("⏰ انتهى وقت التسديد المخصص!");
-                        executeStudentKick(false, state.activeShooter, state.activeTeamId);
-                    }
-                }
-            }, 1000);
-        }
-
-        function stopShotTimer() {
-            if (shotTimerInterval) {
-                clearInterval(shotTimerInterval);
-                shotTimerInterval = null;
-            }
-        }
-
-        function updateTimerDisplayInUI() {
-            const mins = Math.floor(remainingSeconds / 60);
-            const secs = remainingSeconds % 60;
-            const formattedTime = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-            const timerElStudent = document.getElementById('shot-timer-badge');
-            if (timerElStudent) timerElStudent.innerText = `⏱️ الوقت المتبقي: ${formattedTime}`;
-            const miniTimer = document.getElementById('mini-giant-timer');
-            if (miniTimer) miniTimer.innerText = formattedTime;
         }
 
         function pushStateToCloud(successMsg = "") {
             const payload = {
                 customMasterQuestionBank: masterQuestionBank,
-                isGameLive: state.isGameLive,
                 isPointsLive: state.isPointsLive,
-                teams: state.teams,
-                studentAssignments: state.studentAssignments,
-                studentResults: state.studentResults,
                 totalChampionshipRounds: state.totalChampionshipRounds,
                 currentChampionshipRound: state.currentChampionshipRound,
                 questionsPerRoundCount: state.questionsPerRoundCount,
@@ -578,16 +616,9 @@
                 roundEndTimestamp: state.roundEndTimestamp,
                 roundQuestionsList: state.roundQuestionsList,
                 selectedSubjectFilter: state.selectedSubjectFilter,
+                selectedUnitFilter: state.selectedUnitFilter,
                 selectedQuestionIndices: state.selectedQuestionIndices,
                 usedQuestionIndices: state.usedQuestionIndices,
-                shotTimeMinutes: state.shotTimeMinutes,
-                totalKicksPerTeam: state.totalKicksPerTeam,
-                activeShooter: state.activeShooter,
-                activeTeamId: state.activeTeamId,
-                activeQuestion: state.activeQuestion,
-                isShootingOpen: state.isShootingOpen,
-                lastShotResult: state.lastShotResult,
-                isTournamentFinished: state.isTournamentFinished,
                 pointsTarget: state.pointsTarget,
                 pointsRoundOpen: state.pointsRoundOpen,
                 pointsRoundNumber: state.pointsRoundNumber,
@@ -597,25 +628,9 @@
                 pointsAnsweredThisRound: state.pointsAnsweredThisRound,
                 updatedAt: Date.now()
             };
-            penaltyRef.set(payload).then(() => {
+            pointsRef.set(payload).then(() => {
                 if (successMsg) showToast(successMsg);
             }).catch(() => {});
-        }
-
-        function updateCurrentViewFromState() {
-            if (state.view === 'home') renderHome();
-            else if (state.view === 'teacher') {
-                if (state.teacherMode === 'points') renderPointsTeacherMode();
-                else {
-                    renderWingsForTeacher();
-                    const previewBox = document.getElementById('mini-student-preview-box');
-                    if (previewBox) previewBox.innerHTML = buildMiniStudentPreviewHTML();
-                    const nonPartBox = document.getElementById('non-participants-box');
-                    if (nonPartBox) nonPartBox.innerHTML = buildNonParticipantsHTML();
-                }
-            } else if (state.view === 'student') {
-                refreshStudentArenaUI();
-            }
         }
 
         function superCleanName(str) {
@@ -624,12 +639,6 @@
                 .replace(/أ|إ|آ|ٱ/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
                 .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ـ/g, '')
                 .replace(/[\u064b-\u065f]/g, '').replace(/\s+/g, '');
-        }
-
-        function isSameStudent(nameA, nameB) {
-            const a = superCleanName(nameA), b = superCleanName(nameB);
-            if (!a || !b) return false;
-            return a === b || (a.length >= 6 && b.length >= 6 && (a.includes(b) || b.includes(a)));
         }
 
         function resolveOfficialStudentName(typedName) {
@@ -642,35 +651,21 @@
             return matched || typedName.trim();
         }
 
-        function getStudentAssignedTeam(studentName) {
-            for (let s in state.studentAssignments) {
-                if (isSameStudent(s, studentName)) {
-                    return state.teams.find(t => t.id === state.studentAssignments[s]) || null;
-                }
-            }
-            return null;
-        }
-
         function renderHome() {
             state.view = 'home';
             updateLiveStatusBadgeInHeader();
-            document.getElementById('left-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">ركلات الترجيح ⚽</div>`;
-            document.getElementById('right-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">منطقة التتويج 🏆</div>`;
-
-            const penaltyBadge = state.isGameLive
-                ? `<span class="bg-emerald-600/30 border border-emerald-400 text-emerald-200 px-3 py-1 rounded-full text-xs font-black">⚽ ركلات الترجيح: مفتوحة</span>`
-                : `<span class="bg-rose-600/35 border border-rose-400 text-rose-200 px-3 py-1 rounded-full text-xs font-black">⚽ ركلات الترجيح: مغلقة</span>`;
+            document.getElementById('left-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">بطولة جمع النقاط ⭐</div>`;
+            document.getElementById('right-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">لوحة الترتيب والمنافسة 🏆</div>`;
 
             const pointsBadge = state.isPointsLive
                 ? `<span class="bg-emerald-600/30 border border-emerald-400 text-emerald-200 px-3 py-1 rounded-full text-xs font-black">⭐ جمع النقاط: مفتوحة</span>`
                 : `<span class="bg-rose-600/35 border border-rose-400 text-rose-200 px-3 py-1 rounded-full text-xs font-black">⭐ جمع النقاط: مغلقة</span>`;
 
-            const anyLive = state.isGameLive || state.isPointsLive;
-            const studentBtnHtml = anyLive
+            const studentBtnHtml = state.isPointsLive
                 ? `<button type="button" onclick="openStudentLoginModal()" class="w-full bg-[#16a34a] hover:bg-[#15803d] text-white font-black py-4 px-5 rounded-2xl shadow-xl flex items-center justify-center gap-2 transition cursor-pointer border-2 border-emerald-300 text-base md:text-lg">
-                    <span>⚽ دخول اللاعب (اكتب اسمك الثلاثي)</span>
+                    <span>⭐ دخول اللاعب (اكتب اسمك الثلاثي)</span>
                    </button>`
-                : `<button type="button" onclick="alert('🔴 المعلم مغلق اللعبة حالياً! انتظر حتى يفتح المعلم إحدى البطولتين.')" class="w-full bg-rose-900/70 text-rose-200 font-black py-4 px-5 rounded-2xl shadow-xl flex items-center justify-center gap-2 cursor-not-allowed border-2 border-rose-500 text-base md:text-lg">
+                : `<button type="button" onclick="alert('🔴 المعلم مغلق اللعبة حالياً! انتظر حتى يفتح المعلم بطولة جمع النقاط.')" class="w-full bg-rose-900/70 text-rose-200 font-black py-4 px-5 rounded-2xl shadow-xl flex items-center justify-center gap-2 cursor-not-allowed border-2 border-rose-500 text-base md:text-lg">
                     <span>🔴 المعلم مغلق اللعبة حالياً (انتظر إشارة البدء)</span>
                    </button>`;
 
@@ -681,15 +676,15 @@
                 <div class="space-y-4 py-3">
                     <div class="flex flex-col items-center gap-2">
                         <div class="inline-block bg-[#1f3d32] border border-emerald-500/40 text-emerald-300 px-4 py-1 rounded-full text-xs font-bold">
-                            🏆 ركلات الترجيح وبطولة جمع النقاط
+                            🏆 بطولة جمع النقاط • الصف الثالث الابتدائي
                         </div>
-                        <div class="flex flex-wrap justify-center gap-2">${penaltyBadge}${pointsBadge}</div>
+                        <div class="flex flex-wrap justify-center gap-2">${pointsBadge}</div>
                     </div>
                     <div class="space-y-1.5">
-                        <h2 class="text-2xl md:text-4xl font-black text-white tracking-wide">ركلات الترجيح ⚽⭐</h2>
+                        <h2 class="text-2xl md:text-4xl font-black text-white tracking-wide">بطولة جمع النقاط ⭐</h2>
                         <p class="text-amber-300 text-xs md:text-sm font-bold">بطولة صف ثالث ابتدائي القائمة على جمع النقاط</p>
                         <p class="text-emerald-200 text-xs md:text-sm font-bold">بطولة شاملة لمراجعة الإسلامية ولغتي - الفصل الدراسي الأول</p>
-                        <p class="text-purple-200 text-[11px] md:text-xs">مراجعة أسئلة إسلامية توحيد فقه ولغتي شاملة (${masterQuestionBank.length} سؤالاً)</p>
+                        <p class="text-purple-200 text-[11px] md:text-xs">مراجعة أسئلة إسلامية (توحيد وفقه) ولغتي (الوحدات 1 - 4) • ${masterQuestionBank.length} سؤالاً</p>
                     </div>
                     <div class="space-y-3 pt-2 max-w-md mx-auto">
                         ${studentBtnHtml}
@@ -702,7 +697,7 @@
         }
 
         function openStudentLoginModal() {
-            if (!state.isGameLive && !state.isPointsLive) {
+            if (!state.isPointsLive) {
                 alert("🔴 المعلم مغلق اللعبة حالياً!");
                 return;
             }
@@ -717,7 +712,7 @@
                     <p class="text-xs text-purple-200">اكتب اسمك الثلاثي للدخول:</p>
                     <input type="text" id="input-student-name" autocomplete="off" value="" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3.5 text-base font-bold text-white text-center">
                     <div class="flex gap-3 pt-1">
-                        <button type="button" onclick="confirmStudentLogin()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 rounded-xl text-sm shadow-lg border border-emerald-300 cursor-pointer">دخول الساحة ⚽</button>
+                        <button type="button" onclick="confirmStudentLogin()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 rounded-xl text-sm shadow-lg border border-emerald-300 cursor-pointer">دخول الساحة ⭐</button>
                         <button type="button" onclick="document.getElementById('student-login-modal').remove()" class="bg-rose-800 hover:bg-rose-700 text-white font-bold py-3.5 px-5 rounded-xl text-sm cursor-pointer">إلغاء</button>
                     </div>
                 </div>
@@ -733,10 +728,10 @@
                 return;
             }
             myStudentName = resolveOfficialStudentName(inputVal);
-            localStorage.setItem('akkour_penalty_my_name', myStudentName);
+            localStorage.setItem('akkour_points_my_name', myStudentName);
             const m = document.getElementById('student-login-modal');
             if (m) m.remove();
-            enterStudentArenaDirectly();
+            renderStudentPointsArena();
         }
 
         function openPinModal() {
@@ -749,18 +744,10 @@
             const val = document.getElementById('pin-box').value;
             if (val === '1234' || val === '4112' || val === '') {
                 document.getElementById('pin-modal').classList.add('hidden');
-                if (state.teacherMode === 'points') renderPointsTeacherMode();
-                else renderTeacherDashboard();
+                renderPointsTeacherMode();
             } else {
                 alert("❌ الرقم السري خاطئ!");
             }
-        }
-
-        function toggleGameLiveStatus() {
-            state.isGameLive = !state.isGameLive;
-            updateLiveStatusBadgeInHeader();
-            renderTeacherDashboard();
-            pushStateToCloud(state.isGameLive ? "🟢 تم فتح ركلات الترجيح للطلاب!" : "🔴 تم إغلاق ركلات الترجيح!");
         }
 
         function togglePointsLiveStatus() {
@@ -770,10 +757,40 @@
             pushStateToCloud(state.isPointsLive ? "🟢 تم فتح بطولة جمع النقاط للطلاب!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
-        function onChangeHijriDateItem(roundIdx, hijriStr) {
+        // اختيار التاريخ الهجري عبر سنة هجرية كاملة + تعديل مباشر
+        function onChangeHijriDateDropdown(roundIdx, hijriStr) {
             ensurePointsDefaults();
-            state.hijriRoundDates[roundIdx] = hijriStr.trim() || `${roundIdx + 1}/7`;
-            pushStateToCloud(`📅 تم تحديث التاريخ الهجري للجولة (${roundIdx + 1})!`);
+            state.hijriRoundDates[roundIdx] = hijriStr;
+            renderPointsTeacherMode();
+            pushStateToCloud(`📅 تم تحديث تاريخ الجولة (${roundIdx + 1}) إلى (${hijriStr}) هـ!`);
+        }
+
+        function onChangeHijriDateCustomInput(roundIdx, hijriStr) {
+            ensurePointsDefaults();
+            state.hijriRoundDates[roundIdx] = hijriStr.trim() || fullHijriYearDates[roundIdx] || `${roundIdx + 1}/7`;
+            pushStateToCloud(`📅 تم حفظ التاريخ الهجري المخصص للجولة (${roundIdx + 1})!`);
+        }
+
+        // توليد تواريخ هجرية متدرجة للأمام (بعد شهر، بعد شهرين، بعد 3 أشهر، أو أسبوعياً على مدار سنة هجرية)
+        function applyHijriForwardPreset(presetType) {
+            ensurePointsDefaults();
+            const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
+            const baseSelect = document.getElementById('hijri-start-base-select');
+            const startIdx = baseSelect ? Math.max(0, parseInt(baseSelect.value) || 0) : 0;
+
+            let stepDays = 1;
+            if (presetType === 'daily') stepDays = 1;
+            else if (presetType === 'weekly') stepDays = 7;
+            else if (presetType === '1month') stepDays = 29;
+            else if (presetType === '2months') stepDays = 59;
+            else if (presetType === '3months') stepDays = 88;
+
+            for (let r = 0; r < count; r++) {
+                const targetPos = (startIdx + r * stepDays) % fullHijriYearDates.length;
+                state.hijriRoundDates[r] = fullHijriYearDates[targetPos];
+            }
+            renderPointsTeacherMode();
+            pushStateToCloud("📅 تم تحديث جدول التواريخ الهجرية للأمام بنجاح!");
         }
 
         function onChangePerRoundQuestionsCount(roundIdx, qCountVal) {
@@ -785,19 +802,39 @@
             pushStateToCloud(`❓ الجولة (${roundIdx + 1}): (${safeQ}) ${safeQ === 1 ? 'سؤال (3 ن)' : safeQ === 2 ? 'سؤالان (1.5 ن)' : 'أسئلة'}`);
         }
 
+        function buildHijriDateSelectorHTML(roundIdx, currentVal) {
+            let optionsHtml = '';
+            // خيارات سريعة للمدن/الشهور الهجرية على مدار سنة كاملة
+            for (let i = 0; i < fullHijriYearDates.length; i += 2) {
+                const dStr = fullHijriYearDates[i];
+                optionsHtml += `<option value="${dStr}" ${currentVal === dStr ? 'selected' : ''}>${dStr} هـ</option>`;
+            }
+            if (currentVal && !optionsHtml.includes(`value="${currentVal}"`)) {
+                optionsHtml = `<option value="${currentVal}" selected>${currentVal} هـ</option>` + optionsHtml;
+            }
+            return `
+                <div class="flex items-center gap-1 flex-wrap">
+                    <select onchange="onChangeHijriDateDropdown(${roundIdx}, this.value)" class="bg-slate-900 border border-amber-400/50 rounded-lg px-2 py-1 text-[11px] font-black text-amber-200 cursor-pointer max-w-[140px]">
+                        ${optionsHtml}
+                    </select>
+                    <input type="text" value="${currentVal}" onchange="onChangeHijriDateCustomInput(${roundIdx}, this.value)" title="تعديل التاريخ يدوياً" class="w-24 bg-slate-900 border border-sky-400/40 rounded-lg px-1.5 py-1 text-[10px] font-bold text-sky-200 text-center">
+                </div>
+            `;
+        }
+
         function buildPointsRoundsScheduleHTML(isTeacherEditable = false) {
             ensurePointsDefaults();
             const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
             let rows = '';
             for (let r = 0; r < count; r++) {
                 const rNum = r + 1;
-                const hDate = state.hijriRoundDates[r] || `${rNum}/7`;
+                const hDate = state.hijriRoundDates[r] || fullHijriYearDates[r] || `${rNum}/7`;
                 const qInRound = getRoundQuestionsCount(rNum);
                 const ptsEach = derivePointsPerQuestionFromCount(qInRound);
                 const isCurrent = (Number(state.currentChampionshipRound) === rNum);
 
                 const dateControl = isTeacherEditable
-                    ? `<input type="text" value="${hDate}" onchange="onChangeHijriDateItem(${r}, this.value)" class="w-20 bg-slate-900 border border-amber-400/50 rounded-lg px-2 py-1 text-[11px] font-black text-amber-200 text-center">`
+                    ? buildHijriDateSelectorHTML(r, hDate)
                     : `<span class="text-[11px] font-black text-amber-300">${hDate} هـ</span>`;
 
                 const qControl = isTeacherEditable
@@ -817,10 +854,28 @@
                             <span class="font-bold text-white">التاريخ الهجري: <strong class="text-amber-300">${hDate}</strong></span>
                             ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-black">الجارية</span>' : ''}
                         </div>
-                        <div class="flex items-center gap-1.5">${dateControl}${qControl}</div>
+                        <div class="flex items-center gap-1.5 flex-wrap">${dateControl}${qControl}</div>
                     </div>
                 `;
             }
+
+            const presetBar = isTeacherEditable ? `
+                <div class="bg-slate-900/95 border border-amber-400/35 rounded-xl p-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="text-[11px] font-black text-amber-300">🗓️ تقويم سنة هجرية كاملة (اختيار البداية والمدى للأمام):</span>
+                        <select id="hijri-start-base-select" class="bg-slate-950 border border-white/20 rounded-lg px-2 py-1 text-[10px] font-bold text-white">
+                            ${fullHijriYearDates.filter((_, i) => i % 7 === 0).map(d => `<option value="${fullHijriYearDates.indexOf(d)}" ${d.includes('1/7') ? 'selected' : ''}>بداية من: ${d} هـ</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="applyHijriForwardPreset('daily')" class="bg-slate-800 hover:bg-slate-700 text-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer">يومي متتالي</button>
+                        <button type="button" onclick="applyHijriForwardPreset('weekly')" class="bg-slate-800 hover:bg-slate-700 text-sky-200 px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer">أسبوعي (كل 7 أيام)</button>
+                        <button type="button" onclick="applyHijriForwardPreset('1month')" class="bg-slate-800 hover:bg-slate-700 text-emerald-200 px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer">بعد شهر</button>
+                        <button type="button" onclick="applyHijriForwardPreset('2months')" class="bg-slate-800 hover:bg-slate-700 text-purple-200 px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer">بعد شهرين</button>
+                        <button type="button" onclick="applyHijriForwardPreset('3months')" class="bg-slate-800 hover:bg-slate-700 text-rose-200 px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer">بعد 3 أشهر</button>
+                    </div>
+                </div>
+            ` : '';
 
             return `
                 <div class="bg-slate-950/85 border border-sky-400/40 rounded-xl p-2.5 space-y-1.5 text-right">
@@ -828,7 +883,8 @@
                         <span class="text-xs font-black text-sky-300">📅 جدول جولات البطولة بالتاريخ الهجري والأسئلة (${count}):</span>
                         <span class="text-[10px] text-emerald-300 font-bold">تبدأ 12:00 ص وتغلق 11:59 م</span>
                     </div>
-                    <div class="space-y-1 max-h-44 overflow-y-auto pr-0.5">${rows}</div>
+                    ${presetBar}
+                    <div class="space-y-1 max-h-48 overflow-y-auto pr-0.5">${rows}</div>
                 </div>
             `;
         }
@@ -896,6 +952,79 @@
             `;
         }
 
+        // قسم التوزيع اليدوي للألوان (قائمة منسدلة باسم الطالب + مجمع ألوان + زر حفظ)
+        function buildManualStudentColorPanel() {
+            ensurePointsDefaults();
+            const firstStudent = studentsList[0];
+            const currentColor = state.studentColors[firstStudent] || teamColorPalette[0].hex;
+
+            const studentOptions = studentsList.map(s => {
+                const c = state.studentColors[s] || '#2563eb';
+                const pts = Number(state.studentPoints[s] || 0);
+                return `<option value="${s}">${s} (${pts} ن)</option>`;
+            }).join('');
+
+            const paletteSwatches = teamColorPalette.map(item => `
+                <button type="button" onclick="selectManualColorFromPalette('${item.hex}')" class="w-6 h-6 rounded-full border-2 border-white/80 hover:scale-110 transition cursor-pointer shadow" style="background:${item.hex}" title="${item.name}"></button>
+            `).join('');
+
+            return `
+                <div class="bg-purple-950/35 border-2 border-purple-400/50 rounded-2xl p-3 space-y-2.5 text-right">
+                    <div class="flex justify-between items-center flex-wrap gap-2">
+                        <span class="text-xs font-black text-purple-200">🎨 توزيع الألوان يدوي للطالب:</span>
+                        <button type="button" onclick="randomizeStudentColors()" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-3 py-1 rounded-lg text-[11px] cursor-pointer">🎲 توزيع الألوان عشوائياً</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-center">
+                        <div class="md:col-span-2">
+                            <label class="text-[11px] text-purple-200 block mb-1">اختر اسم الطالب:</label>
+                            <select id="manual-color-student-select" onchange="syncManualColorPickerWithStudent()" class="w-full bg-slate-950 border border-purple-400/50 rounded-xl p-2 text-xs font-black text-white">
+                                ${studentOptions}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-amber-300 block mb-1">مجمع الألوان (Color Picker):</label>
+                            <div class="flex items-center gap-2 bg-slate-950 border border-white/20 rounded-xl px-2.5 py-1.5">
+                                <input type="color" id="manual-color-picker" value="${currentColor}" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                                <span id="manual-color-hex-label" class="text-xs font-mono text-amber-200">${currentColor}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-1">${paletteSwatches}</div>
+                    <button type="button" onclick="saveManualStudentColor()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow border border-indigo-200 cursor-pointer">
+                        💾 حفظ لون الطالب وتعميمه
+                    </button>
+                </div>
+            `;
+        }
+
+        function syncManualColorPickerWithStudent() {
+            const sel = document.getElementById('manual-color-student-select');
+            const picker = document.getElementById('manual-color-picker');
+            const lbl = document.getElementById('manual-color-hex-label');
+            if (!sel || !picker) return;
+            const c = state.studentColors[sel.value] || '#2563eb';
+            picker.value = c;
+            if (lbl) lbl.innerText = c;
+        }
+
+        function selectManualColorFromPalette(hex) {
+            const picker = document.getElementById('manual-color-picker');
+            const lbl = document.getElementById('manual-color-hex-label');
+            if (picker) picker.value = hex;
+            if (lbl) lbl.innerText = hex;
+        }
+
+        function saveManualStudentColor() {
+            const sel = document.getElementById('manual-color-student-select');
+            const picker = document.getElementById('manual-color-picker');
+            if (!sel || !picker) return;
+            const studentName = sel.value;
+            const chosenHex = picker.value;
+            state.studentColors[studentName] = chosenHex;
+            renderPointsTeacherMode();
+            pushStateToCloud(`🎨 تم حفظ لون (${studentName}) بنجاح!`);
+        }
+
         function saveRoundsToolsAndBroadcast() {
             const rSel = document.getElementById('icon-rounds-select');
             if (rSel) state.totalChampionshipRounds = Math.min(15, Math.max(1, parseInt(rSel.value) || 1));
@@ -911,14 +1040,14 @@
             }
             syncPointsRuleForActiveRound();
             pushStateToCloud("💾 تم حفظ وتعميم إعدادات الجولات والتواريخ والأسئلة للطلاب بنجاح!");
-            returnToCurrentTeacherView();
+            renderPointsTeacherMode();
         }
 
         function onChangeRoundsCountIcon(val) {
             state.totalChampionshipRounds = Math.min(15, Math.max(1, parseInt(val) || 1));
             if (state.currentChampionshipRound > state.totalChampionshipRounds) state.currentChampionshipRound = state.totalChampionshipRounds;
             syncPointsRuleForActiveRound();
-            returnToCurrentTeacherView();
+            renderPointsTeacherMode();
             pushStateToCloud(`🔁 تم اختيار (${state.totalChampionshipRounds}) جولات وأصبحت نقاط البطولة (${state.pointsTarget}) نقطة!`);
         }
 
@@ -926,7 +1055,7 @@
             state.currentChampionshipRound = Math.min(state.totalChampionshipRounds, Math.max(1, parseInt(val) || 1));
             state.pointsRoundNumber = state.currentChampionshipRound;
             syncPointsRuleForActiveRound();
-            returnToCurrentTeacherView();
+            renderPointsTeacherMode();
             pushStateToCloud(`📍 تم الانتقال إلى الجولة (${state.currentChampionshipRound})!`);
         }
 
@@ -935,7 +1064,7 @@
             if (state.roundEndTimestamp && state.roundEndTimestamp > Date.now()) {
                 state.roundEndTimestamp = computeRoundEndTimestamp(state.roundDurationHours);
             }
-            returnToCurrentTeacherView();
+            renderPointsTeacherMode();
             startRoundCountdownTicker();
             pushStateToCloud(`⏰ تم تحديد مدة الجولة: (${state.roundDurationHours}) ساعة!`);
         }
@@ -960,71 +1089,8 @@
             const rIdx = Math.max(0, Number(state.currentChampionshipRound || 1) - 1);
             state.perRoundQuestionCounts[rIdx] = chosenQ;
             syncPointsRuleForActiveRound();
-            returnToCurrentTeacherView();
+            renderPointsTeacherMode();
             pushStateToCloud(`❓ تم تحديد (${chosenQ}) ${chosenQ === 1 ? 'سؤال ← 3 نقاط تلقائياً' : chosenQ === 2 ? 'سؤالان ← 1.5 نقطة تلقائياً' : 'أسئلة'}!`);
-        }
-
-        function buildMiniStudentPreviewHTML() {
-            if (state.isTournamentFinished) {
-                let winnerText = "تعادل الفريقان!";
-                if (state.teams[0].score > state.teams[1].score) winnerText = `🏆 الفائز: <span class="text-amber-300 font-black underline">${state.teams[0].name}</span> 🎉`;
-                else if (state.teams[1].score > state.teams[0].score) winnerText = `🏆 الفائز: <span class="text-amber-300 font-black underline">${state.teams[1].name}</span> 🎉`;
-                return `<div class="bg-amber-500/20 border-2 border-amber-400 rounded-xl p-3 text-center"><p class="text-sm font-black text-amber-200">${winnerText}</p></div>`;
-            }
-            if (state.isShootingOpen && state.activeShooter) {
-                const activeTeamObj = state.teams.find(t => t.id === state.activeTeamId) || state.teams[0];
-                const optionsArr = (state.activeQuestion && Array.isArray(state.activeQuestion.options)) ? state.activeQuestion.options : [];
-                const miniGoalBtns = optionsArr.map(opt => `<div class="corner-btn-mini rounded-lg text-xs font-black">${opt}</div>`).join('');
-                const mins = Math.floor(remainingSeconds / 60);
-                const secs = remainingSeconds % 60;
-                const formattedTime = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-                return `
-                    <div class="space-y-2 text-center">
-                        <div class="bg-rose-600 border-2 border-yellow-300 rounded-xl py-1.5 px-3 flex justify-between items-center shadow-lg animate-pulse">
-                            <span class="text-xs font-black text-white">⏱️ الوقت المتبقي:</span>
-                            <span id="mini-giant-timer" class="text-xl font-black text-yellow-300">${formattedTime}</span>
-                        </div>
-                        <div class="text-white py-1.5 px-3 rounded-xl font-black text-xs border-2 border-white shadow" style="background-color:${activeTeamObj.color}">
-                            <span>⚽ يسدد الآن: <span class="text-amber-200 underline">${state.activeShooter} (${activeTeamObj.name})</span></span>
-                        </div>
-                        <div class="bg-white text-slate-950 px-3 py-2 rounded-xl shadow text-xs font-black border-2 border-blue-500">
-                            ${state.activeQuestion ? state.activeQuestion.text : 'جاري تحميل السؤال...'}
-                        </div>
-                        <div class="w-full max-w-sm mx-auto min-h-[110px] goal-frame-mini rounded-t-xl p-2 flex flex-col justify-center">
-                            <div class="grid grid-cols-2 gap-2 w-full">${miniGoalBtns}</div>
-                        </div>
-                    </div>
-                `;
-            }
-            return `<div class="bg-slate-900/95 border border-white/20 rounded-xl p-3 text-center"><p class="text-xs font-bold text-emerald-300">${state.lastShotResult || '🟢 الساحة مفتوحة وجاهزة'}</p></div>`;
-        }
-
-        function buildNonParticipantsHTML() {
-            const unassigned = studentsList.filter(s => !state.studentAssignments[s]);
-            if (unassigned.length === 0) {
-                return `<p class="text-xs text-emerald-300 font-bold text-center py-2">✅ جميع اللاعبين (29 لاعباً) موزَّعون على الفرق.</p>`;
-            }
-            const itemsHtml = unassigned.map(s => `
-                <div class="bg-slate-950 border border-white/15 rounded-xl p-2 flex items-center justify-between gap-1 text-xs">
-                    <span class="font-bold text-slate-300 truncate">${s}</span>
-                    <div class="flex gap-1 shrink-0">
-                        <button type="button" onclick="quickAssignStudent('${s}', 1)" class="px-2 py-0.5 rounded text-[10px] font-black text-white cursor-pointer" style="background:${state.teams[0].color}">+1</button>
-                        <button type="button" onclick="quickAssignStudent('${s}', 2)" class="px-2 py-0.5 rounded text-[10px] font-black text-white cursor-pointer" style="background:${state.teams[1].color}">+2</button>
-                    </div>
-                </div>
-            `).join('');
-            return `
-                <div class="space-y-2">
-                    <span class="text-xs font-black text-amber-300 block">👥 اللاعبون غير المشاركين (${unassigned.length}):</span>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">${itemsHtml}</div>
-                </div>
-            `;
-        }
-
-        function quickAssignStudent(studentName, teamId) {
-            state.studentAssignments[studentName] = teamId;
-            renderTeacherDashboard();
-            pushStateToCloud(`✅ تمت إضافة (${studentName}) للفريق!`);
         }
 
         function openCompetitorsModal() {
@@ -1051,199 +1117,33 @@
             document.getElementById('competitors-modal').classList.remove('hidden');
         }
 
-        function buildModeSwitcherBar() {
-            return `
-                <div class="bg-slate-950/90 border-2 border-amber-400/50 rounded-2xl p-2.5 flex flex-wrap gap-2 justify-between items-center">
-                    <span class="text-xs font-black text-amber-300">🔀 اختر اللعبة:</span>
-                    <div class="flex gap-2 flex-wrap">
-                        <button type="button" onclick="state.teacherMode='penalty'; renderTeacherDashboard();" class="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition border ${state.teacherMode === 'penalty' ? 'bg-emerald-600 text-white border-emerald-200 shadow-lg' : 'bg-slate-900 text-slate-300 border-white/15'}">⚽ ركلات الترجيح</button>
-                        <button type="button" onclick="state.teacherMode='points'; renderPointsTeacherMode();" class="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition border ${state.teacherMode === 'points' ? 'bg-amber-500 text-slate-950 border-amber-200 shadow-lg' : 'bg-slate-900 text-slate-300 border-white/15'}">⭐ بطولة جمع النقاط</button>
-                        <button type="button" onclick="openCompetitorsModal()" class="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition border bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-200">📊 متابعة الفرق المنافسة</button>
-                    </div>
-                </div>
-            `;
+        // إدارة بنك الأسئلة (115 سؤالاً + وحدات لغتي + إسلامية + توافق الإجابة الصحيحة)
+        function getFilteredQuestionIndices() {
+            const subj = (document.getElementById('bank-filter-subject') && document.getElementById('bank-filter-subject').value) || 'all';
+            const unit = (document.getElementById('bank-filter-unit') && document.getElementById('bank-filter-unit').value) || 'all';
+            return masterQuestionBank
+                .map((q, idx) => ({ q, idx }))
+                .filter(({ q }) => {
+                    const matchSubj = (subj === 'all') || (q.subject === subj);
+                    const matchUnit = (unit === 'all') || (q.unit === unit);
+                    return matchSubj && matchUnit;
+                })
+                .map(({ idx }) => idx);
         }
 
-        function renderTeacherDashboard() {
-            state.view = 'teacher';
-            state.teacherMode = 'penalty';
-            updateLiveStatusBadgeInHeader();
-            renderWingsForTeacher();
-
-            let kicksOptionsHtml = '';
-            for (let k = 2; k <= 15; k++) {
-                kicksOptionsHtml += `<option value="${k}" ${state.totalKicksPerTeam == k ? 'selected' : ''}>${k} ركلات لكل فريق</option>`;
-            }
-
-            const box = document.getElementById('app-center');
-            box.style.backgroundColor = '#11221c';
-            box.style.borderColor = '#23473a';
-            box.innerHTML = `
-                <div class="space-y-3 text-right text-white">
-                    <div class="flex justify-between items-center border-b border-white/20 pb-2 flex-wrap gap-2">
-                        <div>
-                            <h2 class="text-sm md:text-base font-black text-amber-300">🎛️ لوحة تحكم المعلم • ركلات الترجيح</h2>
-                            <p class="text-[11px] text-emerald-300 font-bold">بطولة شاملة لمراجعة الإسلامية ولغتي - الفصل الدراسي الأول</p>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="toggleGameLiveStatus()" class="${state.isGameLive ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-200' : 'bg-rose-600 hover:bg-rose-500 border-rose-200'} text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border cursor-pointer">
-                                ${state.isGameLive ? '🟢 مباشر (إغلاق ركلات الترجيح)' : '🔴 ركلات الترجيح مغلقة (فتح)'}
-                            </button>
-                            <button type="button" onclick="renderHome()" class="bg-rose-700 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">الرئيسية</button>
-                        </div>
-                    </div>
-
-                    ${buildModeSwitcherBar()}
-
-                    <div class="bg-[#1b1035] border-2 border-amber-400 rounded-2xl p-2.5 shadow-lg space-y-1.5">
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-black text-amber-300">📺 الشاشة المصغرة المباشرة:</span>
-                            <span class="text-[11px] text-emerald-300 font-bold">بث حي ●</span>
-                        </div>
-                        <div id="mini-student-preview-box">${buildMiniStudentPreviewHTML()}</div>
-                    </div>
-
-                    <div class="bg-black/45 p-3 rounded-2xl border border-white/20 space-y-2.5">
-                        <div class="flex justify-between items-center flex-wrap gap-2">
-                            <h3 class="text-xs font-black text-emerald-300">⚙️ إعدادات الفرق وتوزيع اللاعبين:</h3>
-                            <div class="flex gap-1.5">
-                                <button type="button" onclick="distributeRandomly()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow cursor-pointer">🎲 توزيع عشوائي</button>
-                                <button type="button" onclick="openManualModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow cursor-pointer">🟦 توزيع يدوي</button>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5" id="teams-inputs-grid"></div>
-                    </div>
-
-                    <div class="bg-black/45 p-3 rounded-2xl border border-sky-500/40 space-y-2.5">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                            <div>
-                                <label class="text-[11px] text-purple-200 block mb-1">المادة المطلوبة:</label>
-                                <select id="cfg-subject" onchange="state.selectedSubjectFilter = this.value; pushStateToCloud('✅ تم تحديث المادة!');" class="w-full bg-slate-950 border border-white/30 rounded-xl p-2 text-xs font-bold text-white">
-                                    <option value="all" ${state.selectedSubjectFilter=='all'?'selected':''}>جميع المواد (لغتي + إسلامية)</option>
-                                    <option value="لغتي" ${state.selectedSubjectFilter=='لغتي'?'selected':''}>مادة لغتي فقط</option>
-                                    <option value="إسلامية" ${state.selectedSubjectFilter=='إسلامية'?'selected':''}>الدراسات الإسلامية فقط</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-[11px] text-purple-200 block mb-1">وقت التسديد:</label>
-                                <select id="cfg-time" onchange="state.shotTimeMinutes = parseInt(this.value) || 1; pushStateToCloud('✅ تم تحديث وقت التسديد!');" class="w-full bg-slate-950 border border-white/30 rounded-xl p-2 text-xs font-bold text-white">
-                                    <option value="1" ${state.shotTimeMinutes==1?'selected':''}>دقيقة واحدة</option>
-                                    <option value="2" ${state.shotTimeMinutes==2?'selected':''}>دقيقتان</option>
-                                    <option value="3" ${state.shotTimeMinutes==3?'selected':''}>3 دقائق</option>
-                                    <option value="4" ${state.shotTimeMinutes==4?'selected':''}>4 دقائق</option>
-                                    <option value="5" ${state.shotTimeMinutes==5?'selected':''}>5 دقائق</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-[11px] text-purple-200 block mb-1">عدد ركلات الترجيح:</label>
-                                <select id="cfg-kicks" onchange="state.totalKicksPerTeam = parseInt(this.value) || 5; pushStateToCloud('✅ تم تحديث عدد الركلات!');" class="w-full bg-slate-950 border border-white/30 rounded-xl p-2 text-xs font-bold text-white">${kicksOptionsHtml}</select>
-                            </div>
-                        </div>
-                        <button type="button" onclick="openQuestionsModal()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 rounded-xl text-xs shadow cursor-pointer">📥 إدارة بنك الأسئلة الموحد (${masterQuestionBank.length} سؤالاً)</button>
-                    </div>
-
-                    <div class="bg-black/55 p-3 rounded-2xl border border-emerald-400/50 space-y-2">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                            <button type="button" onclick="saveTeamSettings()" class="bg-blue-600 hover:bg-blue-500 text-white font-black py-3 px-3 rounded-xl text-xs shadow cursor-pointer">💾 حفظ إعدادات الفرق</button>
-                            <button type="button" onclick="saveAndBroadcastAllSettings()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3 px-3 rounded-xl text-xs shadow-lg border border-indigo-300 cursor-pointer">📡 حفظ وتعميم الإعدادات</button>
-                        </div>
-                        <button type="button" onclick="resetAllScores()" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-black py-3 rounded-xl text-xs shadow-lg border border-emerald-300 cursor-pointer">🔄 تصفير النتائج وبدء الجولة الآن</button>
-                    </div>
-
-                    <div id="non-participants-box" class="bg-black/50 p-3 rounded-2xl border border-amber-400/30">${buildNonParticipantsHTML()}</div>
-                </div>
-            `;
-            renderTeamsInputsInTeacher();
-        }
-
-        function distributeRandomly() {
-            const shuffled = [...studentsList].sort(() => Math.random() - 0.5);
-            shuffled.forEach((student, idx) => { state.studentAssignments[student] = (idx % 2) + 1; });
-            renderTeacherDashboard();
-            pushStateToCloud("🎲 تم التوزيع العشوائي وتعميمه بنجاح!");
-        }
-
-        function renderTeamsInputsInTeacher() {
-            const grid = document.getElementById('teams-inputs-grid');
-            if (!grid) return;
-            grid.innerHTML = '';
-            for (let i = 0; i < state.teamsCount; i++) {
-                const t = state.teams[i];
-                const swatches = teamColorPalette.slice(0, 12).map(c => `
-                    <button type="button" onclick="changeTeamColor(${i}, '${c.hex}')" class="w-5 h-5 rounded-full border border-white hover:scale-125 transition cursor-pointer" style="background:${c.hex}" title="${c.name}"></button>
-                `).join('');
-                grid.innerHTML += `
-                    <div class="bg-slate-900 p-2.5 rounded-xl border border-white/20 space-y-1.5 text-right">
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-black" style="color:${t.color}">الفريق ${i+1}:</span>
-                            <span class="w-5 h-3.5 rounded border border-white" style="background:${t.color}"></span>
-                        </div>
-                        <input type="text" id="team-name-${i}" value="${t.name}" oninput="updateTeamNamesLive(true)" class="w-full bg-slate-950 border border-white/30 rounded-lg px-2 py-1 text-xs font-bold text-white">
-                        <div class="flex flex-wrap gap-1">${swatches}</div>
-                    </div>
-                `;
-            }
-        }
-
-        function changeTeamColor(idx, hex) {
-            state.teams[idx].color = hex;
-            renderTeacherDashboard();
-            pushStateToCloud("✅ تم تغيير لون الفريق!");
-        }
-
-        function updateTeamNamesLive(doSync = true) {
-            for (let i = 0; i < state.teamsCount; i++) {
-                const input = document.getElementById(`team-name-${i}`);
-                if (input) state.teams[i].name = input.value;
-            }
-            renderWingsForTeacher();
-            if (doSync) pushStateToCloud();
-        }
-
-        function openManualModal() {
-            activeTabForManualModal = 1;
-            renderManualModalContent();
-            document.getElementById('manual-modal').classList.remove('hidden');
-        }
-
-        function renderManualModalContent() {
-            const tabsContainer = document.getElementById('modal-teams-tabs');
-            tabsContainer.innerHTML = '';
-            for (let i = 0; i < state.teamsCount; i++) {
-                const t = state.teams[i];
-                const isSel = (activeTabForManualModal === t.id);
-                tabsContainer.innerHTML += `
-                    <button type="button" onclick="activeTabForManualModal = ${t.id}; renderManualModalContent();" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${isSel ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-900 text-white border-white/20'}">${t.name}</button>
-                `;
-            }
-            const grid = document.getElementById('modal-students-grid');
-            grid.innerHTML = '';
-            studentsList.forEach(s => {
-                const assignedTeam = state.studentAssignments[s];
-                const isSelectedByThisTeam = (assignedTeam === activeTabForManualModal);
-                const currentTeamObj = state.teams.find(t => t.id === activeTabForManualModal) || state.teams[0];
-                grid.innerHTML += `
-                    <button type="button" onclick="toggleStudentAssignment('${s}', ${activeTabForManualModal})" class="p-2.5 rounded-xl border text-xs font-bold text-right truncate transition cursor-pointer ${isSelectedByThisTeam ? 'border-amber-400 text-white shadow-lg' : (assignedTeam ? 'bg-slate-900 border-white/10 text-slate-500' : 'bg-slate-950 border-white/20 text-slate-300')}" style="background-color: ${isSelectedByThisTeam ? currentTeamObj.color : ''}">
-                        ${s} ${isSelectedByThisTeam ? ' ✓' : ''}
-                    </button>
-                `;
-            });
-        }
-
-        function toggleStudentAssignment(studentName, teamId) {
-            if (state.studentAssignments[studentName] === teamId) delete state.studentAssignments[studentName];
-            else state.studentAssignments[studentName] = teamId;
-            renderManualModalContent();
-            renderWingsForTeacher();
-            const nonPartBox = document.getElementById('non-participants-box');
-            if (nonPartBox) nonPartBox.innerHTML = buildNonParticipantsHTML();
-            pushStateToCloud();
+        function onBankFilterChange() {
+            const subjEl = document.getElementById('bank-filter-subject');
+            const unitEl = document.getElementById('bank-filter-unit');
+            if (subjEl) state.selectedSubjectFilter = subjEl.value;
+            if (unitEl) state.selectedUnitFilter = unitEl.value;
+            renderQuestionsListInModal();
         }
 
         function resetManualQuestionForm() {
             editingQuestionIndex = null;
             document.getElementById('manual-q-form-title').innerText = "✍️ إضافة سؤال يدوي جديد:";
             document.getElementById('manual-q-subject').value = "لغتي";
+            document.getElementById('manual-q-unit').value = "الوحدة الأولى";
             document.getElementById('manual-q-text').value = "";
             document.getElementById('manual-q-opt0').value = "صح";
             document.getElementById('manual-q-opt1').value = "خطأ";
@@ -1258,6 +1158,7 @@
             editingQuestionIndex = idx;
             document.getElementById('manual-q-form-title').innerText = `✏️ تعديل السؤال رقم (${idx + 1}):`;
             document.getElementById('manual-q-subject').value = q.subject || "لغتي";
+            document.getElementById('manual-q-unit').value = q.unit || (q.subject === "إسلامية" ? "إسلامية" : "الوحدة الأولى");
             document.getElementById('manual-q-text').value = q.text || "";
             document.getElementById('manual-q-opt0').value = q.options[0] || "";
             document.getElementById('manual-q-opt1').value = q.options[1] || "";
@@ -1268,6 +1169,7 @@
 
         function saveManualQuestionToBank() {
             const subject = document.getElementById('manual-q-subject').value || "لغتي";
+            const unit = document.getElementById('manual-q-unit').value || (subject === "إسلامية" ? "إسلامية" : "الوحدة الأولى");
             const text = document.getElementById('manual-q-text').value.trim();
             const rawOpts = [
                 document.getElementById('manual-q-opt0').value.trim(),
@@ -1280,8 +1182,8 @@
                 alert("⚠️ الرجاء كتابة نص السؤال وخيارين على الأقل!");
                 return;
             }
-            const safeCorrectIndex = (correctIndex < rawOpts.length) ? correctIndex : 0;
-            const newQ = { subject, text, options: rawOpts, correctIndex: safeCorrectIndex };
+            const safeCorrectIndex = (correctIndex >= 0 && correctIndex < rawOpts.length) ? correctIndex : 0;
+            const newQ = { subject, unit, text, options: rawOpts, correctIndex: safeCorrectIndex };
             if (editingQuestionIndex !== null && masterQuestionBank[editingQuestionIndex]) {
                 masterQuestionBank[editingQuestionIndex] = newQ;
             } else {
@@ -1290,20 +1192,42 @@
                 if (!state.selectedQuestionIndices.includes(newIdx)) state.selectedQuestionIndices.push(newIdx);
             }
             resetManualQuestionForm();
-            openQuestionsModal();
+            renderQuestionsListInModal();
             pushStateToCloud("✅ تم تحديث بنك الأسئلة الموحد!");
         }
 
         function openQuestionsModal() {
+            const subjSel = document.getElementById('bank-filter-subject');
+            const unitSel = document.getElementById('bank-filter-unit');
+            if (subjSel) subjSel.value = state.selectedSubjectFilter || 'all';
+            if (unitSel) unitSel.value = state.selectedUnitFilter || 'all';
+            renderQuestionsListInModal();
+            document.getElementById('questions-modal').classList.remove('hidden');
+        }
+
+        function renderQuestionsListInModal() {
             const container = document.getElementById('questions-list-container');
+            const visibleIndices = getFilteredQuestionIndices();
             container.innerHTML = '';
-            masterQuestionBank.forEach((q, idx) => {
+
+            if (visibleIndices.length === 0) {
+                container.innerHTML = `<p class="text-xs text-amber-300 text-center py-4 font-bold">لا توجد أسئلة مطابقة لهذا الفلتر حالياً.</p>`;
+                updateSelectedQuestionsCounter();
+                return;
+            }
+
+            visibleIndices.forEach((idx) => {
+                const q = masterQuestionBank[idx];
                 const isChecked = state.selectedQuestionIndices.includes(idx);
+                const correctLabel = q.options[Number(q.correctIndex || 0)] || q.options[0];
                 container.innerHTML += `
                     <div class="p-2.5 rounded-xl bg-slate-900 border ${isChecked ? 'border-emerald-400 bg-emerald-950/30' : 'border-white/10'} text-xs flex items-center justify-between gap-2">
                         <label for="q-chk-${idx}" class="flex-1 text-right cursor-pointer">
-                            <span class="text-amber-300 font-bold">سؤال ${idx+1} [${q.subject}]:</span> <span class="text-white font-semibold">${q.text}</span>
-                            <div class="text-[10px] text-emerald-300 mt-1">الخيارات: ${q.options.join(' | ')}</div>
+                            <span class="text-amber-300 font-bold">سؤال ${idx+1} [${q.subject} • ${q.unit}]:</span>
+                            <span class="text-white font-semibold">${q.text}</span>
+                            <div class="text-[10px] text-emerald-300 mt-1">
+                                الخيارات: ${q.options.join(' | ')} — <span class="text-amber-300 font-black">الإجابة الصحيحة: ${correctLabel}</span>
+                            </div>
                         </label>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button" onclick="loadQuestionIntoForm(${idx})" class="bg-amber-500 text-slate-950 font-black px-2 py-1 rounded text-[10px] cursor-pointer">تعديل</button>
@@ -1313,13 +1237,16 @@
                 `;
             });
             updateSelectedQuestionsCounter();
-            document.getElementById('questions-modal').classList.remove('hidden');
         }
 
         function saveAndCloseQuestionsModal() {
+            const subjSel = document.getElementById('bank-filter-subject');
+            const unitSel = document.getElementById('bank-filter-unit');
+            if (subjSel) state.selectedSubjectFilter = subjSel.value;
+            if (unitSel) state.selectedUnitFilter = unitSel.value;
             document.getElementById('questions-modal').classList.add('hidden');
-            pushStateToCloud('✅ تم حفظ وتعميم الأسئلة!');
-            returnToCurrentTeacherView();
+            pushStateToCloud(`✅ تم حفظ إعدادات الأسئلة (${state.selectedQuestionIndices.length} سؤالاً محدداً) وتعميمها!`);
+            renderPointsTeacherMode();
         }
 
         function toggleQuestionSelection(idx) {
@@ -1327,144 +1254,26 @@
             if (pos === -1) state.selectedQuestionIndices.push(idx);
             else state.selectedQuestionIndices.splice(pos, 1);
             updateSelectedQuestionsCounter();
+            renderQuestionsListInModal();
         }
 
-        function selectAllQuestions() {
-            state.selectedQuestionIndices = masterQuestionBank.map((_, idx) => idx);
-            openQuestionsModal();
+        function selectAllVisibleQuestions() {
+            const visibleIndices = getFilteredQuestionIndices();
+            visibleIndices.forEach(idx => {
+                if (!state.selectedQuestionIndices.includes(idx)) state.selectedQuestionIndices.push(idx);
+            });
+            renderQuestionsListInModal();
         }
 
         function clearSelectedQuestions() {
-            state.selectedQuestionIndices = [];
-            openQuestionsModal();
+            const visibleIndices = getFilteredQuestionIndices();
+            state.selectedQuestionIndices = state.selectedQuestionIndices.filter(idx => !visibleIndices.includes(idx));
+            renderQuestionsListInModal();
         }
 
         function updateSelectedQuestionsCounter() {
             const el = document.getElementById('selected-q-count');
             if (el) el.innerText = `المحدد: ${state.selectedQuestionIndices.length} من ${masterQuestionBank.length}`;
-        }
-
-        function saveTeamSettings() {
-            updateTeamNamesLive(false);
-            pushStateToCloud("💾 تم حفظ إعدادات وترتيب الفرق!");
-        }
-
-        function saveAndBroadcastAllSettings() {
-            updateTeamNamesLive(false);
-            const timeEl = document.getElementById('cfg-time');
-            if (timeEl) state.shotTimeMinutes = parseInt(timeEl.value) || 1;
-            const subjEl = document.getElementById('cfg-subject');
-            if (subjEl) state.selectedSubjectFilter = subjEl.value;
-            const kicksEl = document.getElementById('cfg-kicks');
-            if (kicksEl) state.totalKicksPerTeam = parseInt(kicksEl.value) || 5;
-            pushStateToCloud("📡 تم حفظ وتعميم كافة الإعدادات!");
-            returnToCurrentTeacherView();
-        }
-
-        function renderWingsForTeacher() {
-            const leftWing = document.getElementById('left-wing-team');
-            const rightWing = document.getElementById('right-wing-team');
-            if (!leftWing || !rightWing) return;
-            leftWing.innerHTML = renderSingleWingHTML(state.teams[0]);
-            rightWing.innerHTML = renderSingleWingHTML(state.teams[1]);
-        }
-
-        function renderKicksCirclesHTML(teamObj) {
-            const teamStudents = studentsList.filter(s => state.studentAssignments[s] === teamObj.id);
-            let resultsArr = [];
-            teamStudents.forEach(s => { if (state.studentResults[s]) resultsArr = resultsArr.concat(state.studentResults[s]); });
-            let circlesHtml = '';
-            for (let i = 0; i < state.totalKicksPerTeam; i++) {
-                const res = resultsArr[i];
-                if (res === 'goal') circlesHtml += `<span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shadow" style="background-color: ${teamObj.color}; color: #fff;">✓</span>`;
-                else if (res === 'miss') circlesHtml += `<span class="w-6 h-6 rounded-full bg-slate-900 border-2 border-rose-600 flex items-center justify-center text-xs font-black text-rose-500 shadow">✕</span>`;
-                else circlesHtml += `<span class="w-6 h-6 rounded-full bg-slate-950 border border-white/25 flex items-center justify-center text-[10px] text-slate-400">${i+1}</span>`;
-            }
-            return `<div class="flex flex-wrap gap-1 justify-center pt-1.5">${circlesHtml}</div>`;
-        }
-
-        function renderSingleWingHTML(teamObj) {
-            const teamStudents = studentsList.filter(s => state.studentAssignments[s] === teamObj.id);
-            const studentsListHtml = teamStudents.length === 0
-                ? '<p class="text-[11px] text-slate-400 text-center py-3">لم يتم إسناد لاعبين بعد</p>'
-                : teamStudents.map(s => {
-                    const isCurrentActive = (state.isShootingOpen && state.activeShooter === s);
-                    return `
-                        <div onclick="promptShooterApproval('${s}', ${teamObj.id})" class="p-2 rounded-lg border text-xs font-bold cursor-pointer transition flex items-center justify-between ${isCurrentActive ? 'bg-amber-600 border-amber-300 text-white animate-pulse shadow-lg' : 'bg-slate-950 border-white/20 text-slate-200 hover:bg-slate-900'}">
-                            <span class="truncate">${s}</span>
-                            ${isCurrentActive ? '<span class="bg-black px-1.5 py-0.5 rounded text-[10px] text-amber-300 font-black">يسدد الآن</span>' : ''}
-                        </div>
-                    `;
-                }).join('');
-
-            return `
-                <div class="space-y-2">
-                    <div class="p-2.5 rounded-xl border-2 text-center shadow" style="background:${teamObj.color}33; border-color:${teamObj.color}">
-                        <h4 class="font-black text-sm text-white">${teamObj.name} (${teamStudents.length})</h4>
-                        <p class="text-2xl font-black text-white mt-0.5">${teamObj.score || 0}</p>
-                        ${renderKicksCirclesHTML(teamObj)}
-                    </div>
-                    <div class="space-y-1">
-                        <span class="text-[11px] text-amber-300 font-bold block pb-0.5 border-b border-white/10">قائمة اللاعبين:</span>
-                        <div class="space-y-1 max-h-[380px] overflow-y-auto pr-1">${studentsListHtml}</div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function promptShooterApproval(studentName, teamId) {
-            pendingShooter = studentName;
-            pendingTeamId = teamId;
-            document.getElementById('modal-approval-text').innerText = `إرسال دور التسديد للاعب (${studentName}) مع سؤاله العشوائي؟`;
-            document.getElementById('approval-modal').classList.remove('hidden');
-        }
-
-        function confirmAndBroadcastShooter() {
-            document.getElementById('approval-modal').classList.add('hidden');
-            state.activeShooter = pendingShooter;
-            state.activeTeamId = pendingTeamId;
-            state.isShootingOpen = true;
-            state.isGameLive = true;
-            state.isTournamentFinished = false;
-            state.lastShotResult = `⏳ بانتظار تسديدة البطل (${pendingShooter})...`;
-
-            let availablePool = masterQuestionBank;
-            if (state.selectedQuestionIndices.length > 0) {
-                availablePool = state.selectedQuestionIndices.map(i => masterQuestionBank[i]).filter(Boolean);
-            } else if (state.selectedSubjectFilter !== 'all') {
-                availablePool = masterQuestionBank.filter(q => q.subject === state.selectedSubjectFilter);
-            }
-
-            let unUsed = availablePool.filter(q => !state.usedQuestionIndices.includes(masterQuestionBank.indexOf(q)));
-            if (unUsed.length === 0) {
-                state.usedQuestionIndices = [];
-                unUsed = availablePool;
-            }
-
-            const chosenQ = unUsed[Math.floor(Math.random() * unUsed.length)];
-            const originalMasterIdx = masterQuestionBank.indexOf(chosenQ);
-            if (originalMasterIdx !== -1) state.usedQuestionIndices.push(originalMasterIdx);
-
-            state.activeQuestion = {
-                text: chosenQ.text,
-                options: [...chosenQ.options],
-                correctIndex: Number(chosenQ.correctIndex)
-            };
-            pushStateToCloud(`✅ تم إرسال دور البطل (${pendingShooter})!`);
-            renderTeacherDashboard();
-        }
-
-        function resetAllScores() {
-            state.teams.forEach(t => t.score = 0);
-            state.isShootingOpen = false;
-            state.activeShooter = '';
-            state.studentResults = {};
-            state.usedQuestionIndices = [];
-            state.isTournamentFinished = false;
-            state.isGameLive = true;
-            state.lastShotResult = '🟢 تم تصفير النتائج وبدء الجولة الآن!';
-            pushStateToCloud("🔄 تم تصفير النتائج وبدء الجولة!");
-            renderTeacherDashboard();
         }
 
         function getPointsLeaderGapInfo() {
@@ -1570,7 +1379,6 @@
 
         function renderPointsTeacherMode() {
             state.view = 'teacher';
-            state.teacherMode = 'points';
             ensurePointsDefaults();
             enforceDailyCutoffAndWindow();
             updateLiveStatusBadgeInHeader();
@@ -1620,8 +1428,8 @@
                         </div>
                     </div>
 
-                    ${buildModeSwitcherBar()}
                     ${buildPointsRoundsToolsPanel()}
+                    ${buildManualStudentColorPanel()}
 
                     <div class="bg-black/45 p-3 rounded-2xl border border-amber-400/40 space-y-2.5">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -1630,12 +1438,10 @@
                                 <select onchange="onManualPointsTargetChange(this.value)" class="w-full bg-slate-950 border-2 border-amber-400/60 rounded-xl p-2 text-xs font-black text-amber-300">${targetOptionsHtml}</select>
                             </div>
                             <div>
-                                <label class="text-[11px] text-purple-200 block mb-1">المادة الموحدة:</label>
-                                <select onchange="state.selectedSubjectFilter = this.value; pushStateToCloud('✅ تم تحديث المادة!');" class="w-full bg-slate-950 border border-white/30 rounded-xl p-2 text-xs font-bold text-white">
-                                    <option value="all" ${state.selectedSubjectFilter=='all'?'selected':''}>جميع المواد (لغتي + إسلامية)</option>
-                                    <option value="لغتي" ${state.selectedSubjectFilter=='لغتي'?'selected':''}>مادة لغتي فقط</option>
-                                    <option value="إسلامية" ${state.selectedSubjectFilter=='إسلامية'?'selected':''}>الدراسات الإسلامية فقط</option>
-                                </select>
+                                <label class="text-[11px] text-sky-300 font-bold block mb-1">بنك الأسئلة الموحد (${masterQuestionBank.length} سؤالاً):</label>
+                                <button type="button" onclick="openQuestionsModal()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow border border-sky-200 cursor-pointer">
+                                    📥 فتح بنك الأسئلة (وحدات لغتي + إسلامية)
+                                </button>
                             </div>
                         </div>
 
@@ -1659,7 +1465,8 @@
         function randomizeStudentColors() {
             const indices = teamColorPalette.map((_, idx) => idx).sort(() => Math.random() - 0.5);
             studentsList.forEach((s, i) => { state.studentColors[s] = teamColorPalette[indices[i % indices.length]].hex; });
-            renderPointsTeacherMode();
+            if (state.view === 'teacher') renderPointsTeacherMode();
+            else if (state.view === 'student') renderStudentPointsArena();
             pushStateToCloud("🎨 تم توزيع الألوان عشوائياً!");
         }
 
@@ -1678,14 +1485,27 @@
             pushStateToCloud(`ℹ️ بقيت نقاط (${studentName}) كما هي.`);
         }
 
+        function getEligibleQuestionPool() {
+            let pool = [];
+            if (Array.isArray(state.selectedQuestionIndices) && state.selectedQuestionIndices.length > 0) {
+                pool = state.selectedQuestionIndices.map(i => masterQuestionBank[i]).filter(Boolean);
+            } else {
+                pool = [...masterQuestionBank];
+            }
+            if (state.selectedSubjectFilter && state.selectedSubjectFilter !== 'all') {
+                const bySubj = pool.filter(q => q.subject === state.selectedSubjectFilter);
+                if (bySubj.length > 0) pool = bySubj;
+            }
+            if (state.selectedUnitFilter && state.selectedUnitFilter !== 'all') {
+                const byUnit = pool.filter(q => q.unit === state.selectedUnitFilter);
+                if (byUnit.length > 0) pool = byUnit;
+            }
+            return pool.length > 0 ? pool : [...masterQuestionBank];
+        }
+
         function openPointsRoundWithQuestion() {
             ensurePointsDefaults();
-            let availablePool = masterQuestionBank;
-            if (state.selectedQuestionIndices.length > 0) {
-                availablePool = state.selectedQuestionIndices.map(i => masterQuestionBank[i]).filter(Boolean);
-            } else if (state.selectedSubjectFilter !== 'all') {
-                availablePool = masterQuestionBank.filter(q => q.subject === state.selectedSubjectFilter);
-            }
+            const availablePool = getEligibleQuestionPool();
             let unUsed = availablePool.filter(q => !state.usedQuestionIndices.includes(masterQuestionBank.indexOf(q)));
             if (unUsed.length === 0) {
                 state.usedQuestionIndices = [];
@@ -1699,7 +1519,13 @@
             const tempPool = [...unUsed];
             for (let c = 0; c < countWanted && tempPool.length > 0; c++) {
                 const item = tempPool.splice(Math.floor(Math.random() * tempPool.length), 1)[0];
-                pickedList.push({ text: item.text, options: [...item.options], correctIndex: Number(item.correctIndex) });
+                pickedList.push({
+                    subject: item.subject,
+                    unit: item.unit,
+                    text: item.text,
+                    options: [...item.options],
+                    correctIndex: Number(item.correctIndex)
+                });
                 const mIdx = masterQuestionBank.indexOf(item);
                 if (mIdx !== -1 && !state.usedQuestionIndices.includes(mIdx)) state.usedQuestionIndices.push(mIdx);
             }
@@ -1740,51 +1566,14 @@
             pushStateToCloud("🔄 تم تصفير النقاط!");
         }
 
-        function enterStudentArenaDirectly() {
-            if (!state.isGameLive && !state.isPointsLive) { renderHome(); return; }
-            if (!myStudentName) { openStudentLoginModal(); return; }
-            ensurePointsDefaults();
-            enforceDailyCutoffAndWindow();
-            if (state.isPointsLive && !state.isGameLive) { renderStudentPointsArena(); return; }
-
-            state.view = 'student';
-            renderWingsForStudent();
-            const myTeam = getStudentAssignedTeam(myStudentName);
-            const teamNameBadge = myTeam ? myTeam.name : 'مشاهد';
-            const box = document.getElementById('app-center');
-            box.style.backgroundColor = myTeam ? myTeam.color + '26' : '#11221c';
-            box.style.borderColor = myTeam ? myTeam.color : '#23473a';
-            box.innerHTML = `
-                <div class="space-y-3 text-white relative">
-                    <div class="border-2 py-2 px-3 rounded-xl text-xs md:text-sm font-black flex justify-between items-center shadow" style="background-color: ${myTeam ? myTeam.color : '#064e3b'}; border-color: #fff;">
-                        <span>⚽ البطل: <span class="text-amber-200 underline">${myStudentName}</span> | الفريق: <span class="text-amber-300">${teamNameBadge}</span></span>
-                        <button type="button" onclick="openStudentLoginModal()" class="bg-slate-900/80 text-xs px-2.5 py-1 rounded-lg text-amber-200 font-bold cursor-pointer">تعديل</button>
-                    </div>
-                    <div id="shot-timer-badge" class="bg-rose-600 border-2 border-yellow-300 text-white font-black py-3 px-4 rounded-2xl text-lg text-center shadow-2xl animate-pulse">⏱️ الوقت المتبقي: جاهز</div>
-                    <div class="grid grid-cols-1 gap-2.5">
-                        <button type="button" id="btn-student-shoot" onclick="switchStudentTab('shoot')" disabled class="w-full bg-slate-800 text-slate-400 py-4 px-4 rounded-2xl text-sm font-black cursor-not-allowed border-2 border-white/15">⏳ أيقونة التسديد</button>
-                        <button type="button" id="btn-student-watch" onclick="switchStudentTab('watch')" class="w-full bg-[#eab308] text-slate-950 py-3.5 px-4 rounded-2xl text-sm font-black shadow-lg cursor-pointer border-2 border-amber-200">📊 متابعة الشاشة المصغرة</button>
-                        <button type="button" onclick="openCompetitorsModal()" class="w-full bg-indigo-600 text-white py-3.5 px-4 rounded-2xl text-sm font-black shadow-lg cursor-pointer border-2 border-indigo-200">🏆 متابعة الفرق المنافسة</button>
-                    </div>
-                    <div id="pane-student-shoot" class="hidden space-y-3 pt-1">
-                        <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-blue-500"><p id="student-q-text" class="text-base md:text-xl font-black">---</p></div>
-                        <div class="relative w-full max-w-md mx-auto min-h-[210px] goal-frame rounded-t-xl p-3 flex flex-col justify-center">
-                            <div id="student-goal-corners" class="grid grid-cols-2 gap-3 w-full"></div>
-                        </div>
-                    </div>
-                    <div id="pane-student-watch" class="space-y-3 bg-black/55 p-4 rounded-2xl border-2 border-amber-400/50">
-                        <div id="student-shared-mini-screen">${buildMiniStudentPreviewHTML()}</div>
-                    </div>
-                    <button type="button" onclick="renderHome()" class="text-xs text-purple-300 underline pt-1 cursor-pointer">العودة للشاشة الرئيسية</button>
-                </div>
-            `;
-            refreshStudentArenaUI();
-        }
-
         function renderStudentPointsArena() {
+            if (!state.isPointsLive) { renderHome(); return; }
+            if (!myStudentName) { openStudentLoginModal(); return; }
             state.view = 'student';
             ensurePointsDefaults();
             enforceDailyCutoffAndWindow();
+            updateLiveStatusBadgeInHeader();
+
             const myColor = state.studentColors[myStudentName] || '#2563eb';
             const myPts = Number(state.studentPoints[myStudentName] || 0);
             const alreadyAnswered = !!state.pointsAnsweredThisRound[myStudentName];
@@ -1863,7 +1652,8 @@
             const qList = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : [state.pointsQuestion];
             const targetQ = qList[qIdx];
             if (!targetQ) return;
-            studentDraftAnswers[qIdx] = { chosenIdx, isCorrect: (Number(chosenIdx) === Number(targetQ.correctIndex)) };
+            const isAnsCorrect = (Number(chosenIdx) === Number(targetQ.correctIndex));
+            studentDraftAnswers[qIdx] = { chosenIdx, isCorrect: isAnsCorrect };
             const totalInRound = qList.length;
             const answeredCount = Object.keys(studentDraftAnswers).length;
             const ptsEach = derivePointsPerQuestionFromCount(totalInRound);
@@ -1881,122 +1671,13 @@
                     alert(`🎉 أحسنت يا (${myStudentName})! حصلت على (+${earned} نقطة).`);
                     playGoalCelebrationAudioAndVisuals();
                 } else {
-                    alert(`ℹ️ تبقى نقاطك (${state.studentPoints[myStudentName]} نقطة) دون خصم.`);
+                    alert(`ℹ️ الإجابة الصحيحة في السؤال هي: (${targetQ.options[Number(targetQ.correctIndex)]}) — تبقى نقاطك (${state.studentPoints[myStudentName]} نقطة) دون خصم.`);
                 }
                 pushStateToCloud();
                 renderStudentPointsArena();
             } else {
                 renderStudentPointsArena();
             }
-        }
-
-        function refreshStudentArenaUI() {
-            if (state.view !== 'student') return;
-            if (!state.isGameLive && !state.isPointsLive) { renderHome(); return; }
-            if (state.isPointsLive && !state.isGameLive) { renderStudentPointsArena(); return; }
-            renderWingsForStudent();
-            const sharedMini = document.getElementById('student-shared-mini-screen');
-            if (sharedMini) sharedMini.innerHTML = buildMiniStudentPreviewHTML();
-            const shootBtn = document.getElementById('btn-student-shoot');
-            if (!shootBtn) return;
-
-            const isMyTurn = (state.isShootingOpen && state.activeShooter && isSameStudent(state.activeShooter, myStudentName));
-            if (isMyTurn) {
-                shootBtn.disabled = false;
-                shootBtn.className = "w-full bg-[#2563eb] text-white py-4 px-4 rounded-2xl text-base font-black shadow-xl animate-pulse cursor-pointer border-2 border-sky-200";
-                shootBtn.innerHTML = `⚽ دورك الآن يا <span class="text-amber-300 underline">${myStudentName}</span>! اضغط للتسديد`;
-                document.getElementById('student-q-text').innerText = (state.activeQuestion && state.activeQuestion.text) ? state.activeQuestion.text : 'جاري تحميل السؤال...';
-                const corners = document.getElementById('student-goal-corners');
-                corners.innerHTML = '';
-                if (state.activeQuestion && Array.isArray(state.activeQuestion.options)) {
-                    state.activeQuestion.options.forEach((opt, idx) => {
-                        const btn = document.createElement('button');
-                        btn.type = "button";
-                        btn.className = "corner-btn rounded-xl text-base font-black shadow-lg";
-                        btn.innerText = opt;
-                        const isCorrectAnswer = (idx === Number(state.activeQuestion.correctIndex));
-                        btn.onclick = () => executeStudentKick(isCorrectAnswer, state.activeShooter, state.activeTeamId);
-                        corners.appendChild(btn);
-                    });
-                }
-                studentActiveTab = 'shoot';
-                document.getElementById('pane-student-shoot').classList.remove('hidden');
-                document.getElementById('pane-student-watch').classList.add('hidden');
-            } else {
-                shootBtn.disabled = true;
-                shootBtn.className = "w-full bg-slate-800 text-slate-400 py-4 px-4 rounded-2xl text-sm font-black cursor-not-allowed border-2 border-white/15";
-                shootBtn.innerHTML = state.isShootingOpen && state.activeShooter ? `⏳ يسدد الآن: ${state.activeShooter}` : `⏳ أيقونة التسديد`;
-                studentActiveTab = 'watch';
-                document.getElementById('pane-student-shoot').classList.add('hidden');
-                document.getElementById('pane-student-watch').classList.remove('hidden');
-            }
-        }
-
-        function switchStudentTab(tab) {
-            const shootBtn = document.getElementById('btn-student-shoot');
-            if (tab === 'shoot') {
-                if (shootBtn && !shootBtn.disabled) {
-                    studentActiveTab = 'shoot';
-                    document.getElementById('pane-student-shoot').classList.remove('hidden');
-                    document.getElementById('pane-student-watch').classList.add('hidden');
-                } else {
-                    alert("⏳ انتظر حتى يختار المعلم اسمك!");
-                }
-            } else {
-                studentActiveTab = 'watch';
-                document.getElementById('pane-student-shoot').classList.add('hidden');
-                document.getElementById('pane-student-watch').classList.remove('hidden');
-            }
-        }
-
-        function renderWingsForStudent() {
-            const leftWing = document.getElementById('left-wing-team');
-            const rightWing = document.getElementById('right-wing-team');
-            if (!leftWing || !rightWing) return;
-            leftWing.innerHTML = renderSingleWingHTMLForStudent(state.teams[0]);
-            rightWing.innerHTML = renderSingleWingHTMLForStudent(state.teams[1]);
-        }
-
-        function renderSingleWingHTMLForStudent(teamObj) {
-            const activeInfo = (state.isShootingOpen && state.activeTeamId === teamObj.id && state.activeShooter)
-                ? `<div class="bg-amber-500/20 border border-amber-400 p-2 rounded-xl text-center animate-pulse mt-2"><p class="text-xs font-black text-amber-300">⚽ يسدد الآن:<br>${state.activeShooter}</p></div>`
-                : `<div class="bg-black/30 p-1.5 rounded-xl text-center mt-2"><p class="text-[11px] text-slate-400">في انتظار التسديدة...</p></div>`;
-            return `
-                <div class="space-y-2">
-                    <div class="p-3 rounded-xl border-2 text-center shadow" style="background:${teamObj.color}33; border-color:${teamObj.color}">
-                        <h4 class="font-black text-sm text-white">${teamObj.name}</h4>
-                        <p class="text-3xl font-black text-white mt-0.5">${teamObj.score || 0}</p>
-                        ${renderKicksCirclesHTML(teamObj)}
-                    </div>
-                    ${activeInfo}
-                </div>
-            `;
-        }
-
-        function executeStudentKick(isCorrect, shooterName, teamId) {
-            stopShotTimer();
-            let resultMsg = '';
-            if (!state.studentResults[shooterName]) state.studentResults[shooterName] = [];
-            if (isCorrect) {
-                const tIdx = (teamId || 1) - 1;
-                if (state.teams[tIdx]) state.teams[tIdx].score = (state.teams[tIdx].score || 0) + 1;
-                resultMsg = `🎉 جوووووول! سجل البطل (${shooterName}) هدفاً رائعاً!`;
-                state.studentResults[shooterName].push('goal');
-                alert(resultMsg);
-                playGoalCelebrationAudioAndVisuals();
-            } else {
-                resultMsg = `❌ ضاعت الركلة! ارتطمت كرة البطل (${shooterName}) بالقائم!`;
-                state.studentResults[shooterName].push('miss');
-                alert(resultMsg);
-            }
-            state.isShootingOpen = false;
-            state.activeShooter = '';
-            state.lastShotResult = resultMsg;
-            let totalShotsCount = 0;
-            Object.values(state.studentResults).forEach(arr => { totalShotsCount += arr.length; });
-            if (totalShotsCount >= (state.totalKicksPerTeam * 2)) state.isTournamentFinished = true;
-            pushStateToCloud();
-            refreshStudentArenaUI();
         }
 
         ensurePointsDefaults();
