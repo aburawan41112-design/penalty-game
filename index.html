@@ -426,7 +426,7 @@
         }
 
         let state = {
-            view: 'home', // 'home' | 'teacher' | 'student' | 'penalty'
+            view: 'home',
             isPointsLive: false,
             totalChampionshipRounds: 6,
             currentChampionshipRound: 1,
@@ -443,7 +443,7 @@
             selectedUnitFilter: 'all',
             selectedQuestionIndices: [],
             usedQuestionIndices: [],
-            roundAssignedQuestions: {}, // { [roundNumber]: [ { subject, unit, text, options, correctIndex } ] }
+            roundAssignedQuestions: {},
             lastSavedRoundsSummary: "",
             pointsTarget: 18,
             pointsRoundOpen: false,
@@ -942,7 +942,6 @@
             `;
         }
 
-        // قائمة الجولات موسعة وكاملة في الصفحة دون صندوق صغير خانق
         function buildPointsRoundsScheduleHTML(isTeacherEditable = false) {
             ensurePointsDefaults();
             const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
@@ -1038,7 +1037,6 @@
             `;
         }
 
-        // إسناد أسئلة لكل جولة وتجهيز المعاينة قبل التعميم
         function prepareRoundAssignmentsPreview() {
             ensurePointsDefaults();
             const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
