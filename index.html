@@ -229,9 +229,13 @@
         const firebaseConfig = {
             databaseURL: "https://lang-quiz-d5ef6-default-rtdb.firebaseio.com"
         };
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
-        const penaltyRef = db.ref('penalty_championship_live_v2026_complete_fixed_v3');
+        let penaltyRef = null;
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                penaltyRef = firebase.database().ref('penalty_championship_live_v2026_complete_fixed_v3');
+            }
+        } catch (err) {}
 
         const studentsList = [
             "أديب عبدالله العمري", "بتال عبد الرحيم المطيري", "حسام يحيى المالكي", "حسن محمد الدوسري",
@@ -388,20 +392,246 @@
         function generateDefaultHijriDates(count = 15) {
             const arr = [];
             for (let i = 0; i < count; i++) {
-                arr.push(`${i + 1}/7`); } return arr; }  function derivePointsPerQuestionFromCount(qCount) { const c = Number(qCount) \vert{}\vert{} 1; if (c === 2) return 1.5; if (c === 1) return 3; return Number((3 / c).toFixed(2)); }  let state = { view: 'home', teacherMode: 'penalty', isGameLive: false, isPointsLive: false, teamsCount: 2, teams: [ { id: 1, name: 'الفريق الأزرق', color: '#2563eb', score: 0 }, { id: 2, name: 'الفريق الأصفر', color: '#eab308', score: 0 } ], shotTimeMinutes: 1, totalKicksPerTeam: 5,  // إعدادات بطولة جمع النقاط فقط (ركلات الترجيح تبقى جولة واحدة متزامنة) totalChampionshipRounds: 1, currentChampionshipRound: 1, questionsPerRoundCount: 1, perRoundQuestionCounts: [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], hijriRoundDates: generateDefaultHijriDates(15), pointsPerQuestion: 3, roundDurationHours: 24, roundStartTimestamp: 0, roundEndTimestamp: 0,  selectedSubjectFilter: 'all', selectedQuestionIndices: [], usedQuestionIndices: [], activeShooter: '', activeTeamId: 1, activeQuestion: { text: "في انتظار اختيار المعلم للبطل المسدد...", options: ["صح", "خطأ"], correctIndex: 0 }, isShootingOpen: false, lastShotResult: '🟢 الساحة نشطة وجاهزة — بانتظار اختيار المعلم للبطل...', studentAssignments: {}, studentResults: {}, isTournamentFinished: false,  pointsTarget: 3, pointsRoundOpen: false, pointsRoundNumber: 1, pointsQuestion: { text: "في انتظار فتح جولة النقاط من المعلم...", options: ["صح", "خطأ"], correctIndex: 0 }, roundQuestionsList: [], studentColors: {}, studentPoints: {}, pointsAnsweredThisRound: {} };  let pendingShooter = ''; let pendingTeamId = 1; let activeTabForManualModal = 1; let myStudentName = localStorage.getItem('akkour_penalty_my_name') \vert{}\vert{} ''; let studentActiveTab = 'watch'; let remainingSeconds = 60; let shotTimerInterval = null; let roundCountdownInterval = null; let studentDraftAnswers = {};  function returnToCurrentTeacherView() { if (state.teacherMode === 'points') { renderPointsTeacherMode(); } else { renderTeacherDashboard(); } }  function getRoundQuestionsCount(roundNum) { const idx = Math.max(0, (Number(roundNum) \vert{}\vert{} 1) - 1); if (Array.isArray(state.perRoundQuestionCounts) && state.perRoundQuestionCounts[idx] !== undefined) { return Math.min(5, Math.max(1, Number(state.perRoundQuestionCounts[idx]) \vert{}\vert{} 1)); } return Math.min(5, Math.max(1, Number(state.questionsPerRoundCount) \vert{}\vert{} 1)); }  function syncPointsRuleForActiveRound() { const qCount = getRoundQuestionsCount(state.currentChampionshipRound); state.questionsPerRoundCount = qCount; state.pointsPerQuestion = derivePointsPerQuestionFromCount(qCount); state.pointsTarget = Number((Math.max(1, Number(state.totalChampionshipRounds) \vert{}\vert{} 1) * 3).toFixed(1)); }  function ensurePointsDefaults() { studentsList.forEach((s, idx) => { if (!state.studentColors[s]) { state.studentColors[s] = teamColorPalette[idx \% teamColorPalette.length].hex; } if (typeof state.studentPoints[s] !== 'number') { state.studentPoints[s] = 0; } }); if (!Array.isArray(state.hijriRoundDates) \vert{}\vert{} state.hijriRoundDates.length < 15) { state.hijriRoundDates = generateDefaultHijriDates(15); } if (!Array.isArray(state.perRoundQuestionCounts) \vert{}\vert{} state.perRoundQuestionCounts.length < 15) { state.perRoundQuestionCounts = [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]; } syncPointsRuleForActiveRound(); }  function enforceDailyCutoffAndWindow() { if (!state.pointsRoundOpen \vert{}\vert{} !state.roundEndTimestamp) return; const now = Date.now(); if (now >= state.roundEndTimestamp) { state.pointsRoundOpen = false; if (state.currentChampionshipRound < state.totalChampionshipRounds) { state.currentChampionshipRound++; state.pointsRoundNumber = state.currentChampionshipRound; syncPointsRuleForActiveRound(); } pushStateToCloud("⏰ انتهى وقت الجولة (11:59 مساءً) وأُغلقت تلقائياً لمنع الدخول المتأخر."); } }  function showToast(msg) { const t = document.getElementById('toast-notification'); if (!t) return; t.innerText = msg; t.classList.remove('hidden'); setTimeout(() => { t.classList.add('hidden'); }, 2800); }  function updateLiveStatusBadgeInHeader() { const badge = document.getElementById('global-live-status-badge'); if (!badge) return; if (state.isGameLive && state.isPointsLive) { badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse"; badge.innerText = "🟢 مباشر (ركلات الترجيح + جمع النقاط مفتوحتان)"; } else if (state.isPointsLive) { badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse"; badge.innerText = "🟢 مباشر (بطولة جمع النقاط مفتوحة)"; } else if (state.isGameLive) { badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse"; badge.innerText = "🟢 مباشر (ركلات الترجيح مفتوحة)"; } else { badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow"; badge.innerText = "🔴 المعلم مغلق اللعبة"; } }  function formatRemainingRoundTime() { if (!state.roundEndTimestamp \vert{}\vert{} state.roundEndTimestamp <= Date.now()) { return `12:00 ص إلى 11:59 م (${state.roundDurationHours || 24}س)`;
+                arr.push(`${i + 1}/7`);
+            }
+            return arr;
+        }
+
+        function derivePointsPerQuestionFromCount(qCount) {
+            const c = Number(qCount) || 1;
+            if (c === 2) return 1.5;
+            if (c === 1) return 3;
+            return Number((3 / c).toFixed(2));
+        }
+
+        let state = {
+            view: 'home',
+            teacherMode: 'penalty',
+            isGameLive: false,
+            isPointsLive: false,
+            teamsCount: 2,
+            teams: [
+                { id: 1, name: 'الفريق الأزرق', color: '#2563eb', score: 0 },
+                { id: 2, name: 'الفريق الأصفر', color: '#eab308', score: 0 }
+            ],
+            shotTimeMinutes: 1,
+            totalKicksPerTeam: 5,
+
+            totalChampionshipRounds: 1,
+            currentChampionshipRound: 1,
+            questionsPerRoundCount: 1,
+            perRoundQuestionCounts: [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            hijriRoundDates: generateDefaultHijriDates(15),
+            pointsPerQuestion: 3,
+            roundDurationHours: 24,
+            roundStartTimestamp: 0,
+            roundEndTimestamp: 0,
+
+            selectedSubjectFilter: 'all',
+            selectedQuestionIndices: [],
+            usedQuestionIndices: [],
+            activeShooter: '',
+            activeTeamId: 1,
+            activeQuestion: { text: "في انتظار اختيار المعلم للبطل المسدد...", options: ["صح", "خطأ"], correctIndex: 0 },
+            isShootingOpen: false,
+            lastShotResult: '🟢 الساحة نشطة وجاهزة — بانتظار اختيار المعلم للبطل...',
+            studentAssignments: {},
+            studentResults: {},
+            isTournamentFinished: false,
+
+            pointsTarget: 3,
+            pointsRoundOpen: false,
+            pointsRoundNumber: 1,
+            pointsQuestion: { text: "في انتظار فتح جولة النقاط من المعلم...", options: ["صح", "خطأ"], correctIndex: 0 },
+            roundQuestionsList: [],
+            studentColors: {},
+            studentPoints: {},
+            pointsAnsweredThisRound: {}
+        };
+
+        let pendingShooter = '';
+        let pendingTeamId = 1;
+        let activeTabForManualModal = 1;
+        let myStudentName = '';
+        try {
+            myStudentName = localStorage.getItem('akkour_penalty_my_name') || '';
+        } catch (e) {}
+        let studentActiveTab = 'watch';
+        let remainingSeconds = 60;
+        let shotTimerInterval = null;
+        let roundCountdownInterval = null;
+        let studentDraftAnswers = {};
+
+        function returnToCurrentTeacherView() {
+            if (state.teacherMode === 'points') {
+                renderPointsTeacherMode();
+            } else {
+                renderTeacherDashboard();
+            }
+        }
+
+        function getRoundQuestionsCount(roundNum) {
+            const idx = Math.max(0, (Number(roundNum) || 1) - 1);
+            if (Array.isArray(state.perRoundQuestionCounts) && state.perRoundQuestionCounts[idx] !== undefined) {
+                return Math.min(5, Math.max(1, Number(state.perRoundQuestionCounts[idx]) || 1));
+            }
+            return Math.min(5, Math.max(1, Number(state.questionsPerRoundCount) || 1));
+        }
+
+        function syncPointsRuleForActiveRound() {
+            const qCount = getRoundQuestionsCount(state.currentChampionshipRound);
+            state.questionsPerRoundCount = qCount;
+            state.pointsPerQuestion = derivePointsPerQuestionFromCount(qCount);
+            state.pointsTarget = Number((Math.max(1, Number(state.totalChampionshipRounds) || 1) * 3).toFixed(1));
+        }
+
+        function ensurePointsDefaults() {
+            if (!state.studentColors || typeof state.studentColors !== 'object') state.studentColors = {};
+            if (!state.studentPoints || typeof state.studentPoints !== 'object') state.studentPoints = {};
+            if (!state.pointsAnsweredThisRound || typeof state.pointsAnsweredThisRound !== 'object') state.pointsAnsweredThisRound = {};
+            studentsList.forEach((s, idx) => {
+                if (!state.studentColors[s]) {
+                    state.studentColors[s] = teamColorPalette[idx % teamColorPalette.length].hex;
+                }
+                if (typeof state.studentPoints[s] !== 'number') {
+                    state.studentPoints[s] = 0;
+                }
+            });
+            if (!Array.isArray(state.hijriRoundDates) || state.hijriRoundDates.length < 15) {
+                state.hijriRoundDates = generateDefaultHijriDates(15);
+            }
+            if (!Array.isArray(state.perRoundQuestionCounts) || state.perRoundQuestionCounts.length < 15) {
+                state.perRoundQuestionCounts = [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+            }
+            syncPointsRuleForActiveRound();
+        }
+
+        function enforceDailyCutoffAndWindow() {
+            if (!state.pointsRoundOpen || !state.roundEndTimestamp) return;
+            const now = Date.now();
+            if (now >= state.roundEndTimestamp) {
+                state.pointsRoundOpen = false;
+                if (state.currentChampionshipRound < state.totalChampionshipRounds) {
+                    state.currentChampionshipRound++;
+                    state.pointsRoundNumber = state.currentChampionshipRound;
+                    syncPointsRuleForActiveRound();
+                }
+                pushStateToCloud("⏰ انتهى وقت الجولة (11:59 مساءً) وأُغلقت تلقائياً لمنع الدخول المتأخر.");
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast-notification');
+            if (!t) return;
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => { t.classList.add('hidden'); }, 2800);
+        }
+
+        function updateLiveStatusBadgeInHeader() {
+            const badge = document.getElementById('global-live-status-badge');
+            if (!badge) return;
+            if (state.isGameLive && state.isPointsLive) {
+                badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
+                badge.innerText = "🟢 مباشر (ركلات الترجيح + جمع النقاط مفتوحتان)";
+            } else if (state.isPointsLive) {
+                badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
+                badge.innerText = "🟢 مباشر (بطولة جمع النقاط مفتوحة)";
+            } else if (state.isGameLive) {
+                badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
+                badge.innerText = "🟢 مباشر (ركلات الترجيح مفتوحة)";
+            } else {
+                badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow";
+                badge.innerText = "🔴 المعلم مغلق اللعبة";
+            }
+        }
+
+        function formatRemainingRoundTime() {
+            if (!state.roundEndTimestamp || state.roundEndTimestamp <= Date.now()) {
+                return `12:00 ص إلى 11:59 م (${state.roundDurationHours || 24}س)`;
             }
             const diffMs = Math.max(0, state.roundEndTimestamp - Date.now());
             const totalSecs = Math.floor(diffMs / 1000);
             const hrs = Math.floor(totalSecs / 3600);
             const mins = Math.floor((totalSecs % 3600) / 60);
             const secs = totalSecs % 60;
-            return `${hrs}س : ${mins < 10 ? '0' : ''}${mins}د : ${secs < 10 ? '0' : ''}${secs}ث (تغلق 11:59 م)`; }  function startRoundCountdownTicker() { if (roundCountdownInterval) clearInterval(roundCountdownInterval); roundCountdownInterval = setInterval(() => { enforceDailyCutoffAndWindow(); const el = document.getElementById('round-duration-countdown'); if (el) el.innerText = formatRemainingRoundTime(); }, 1000); }  function playGoalCelebrationAudioAndVisuals() { try { const audioCtx = new (window.AudioContext \vert{}\vert{} window.webkitAudioContext)(); const now = audioCtx.currentTime; [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => { const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + idx * 0.12); g.gain.setValueAtTime(0.4, now + idx * 0.12); g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4); osc.connect(g); g.connect(audioCtx.destination); osc.start(now + idx * 0.12); osc.stop(now + idx * 0.12 + 0.4); }); } catch(e) {}  try { confetti({ particleCount: 200, spread: 120, origin: { y: 0.5 } }); triggerMegaFireworksVisuals(); } catch(e) {} }  function playTournamentWinAudioAndVisuals() { try { const audioCtx = new (window.AudioContext \vert{}\vert{} window.webkitAudioContext)(); const now = audioCtx.currentTime; [440, 554.37, 659.25, 880, 1108.73, 1318.51].forEach((freq, idx) => { const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, now + idx * 0.15); g.gain.setValueAtTime(0.5, now + idx * 0.15); g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.15 + 0.6); osc.connect(g); g.connect(audioCtx.destination); osc.start(now + idx * 0.15); osc.stop(now + idx * 0.15 + 0.6); }); } catch(e) {}  try { let count = 0; let interval = setInterval(() => { confetti({ particleCount: 120, spread: 150, origin: { x: Math.random(), y: Math.random() * 0.5 } }); count++; if (count > 6) clearInterval(interval); }, 300); triggerMegaFireworksVisuals(); } catch(e) {} }  function triggerMegaFireworksVisuals() { const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#ec4899', '#a855f7']; for (let i = 0; i < 30; i++) { const fw = document.createElement('div'); fw.className = 'mega-firework'; fw.style.left = Math.random() * 90 + 5 + '\%'; fw.style.top = Math.random() * 80 + 10 + '\%'; fw.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)]; fw.style.boxShadow = `0 0 25px ${fw.style.backgroundColor}`;
+            return `${hrs}س : ${mins < 10 ? '0' : ''}${mins}د : ${secs < 10 ? '0' : ''}${secs}ث (تغلق 11:59 م)`;
+        }
+
+        function startRoundCountdownTicker() {
+            if (roundCountdownInterval) clearInterval(roundCountdownInterval);
+            roundCountdownInterval = setInterval(() => {
+                enforceDailyCutoffAndWindow();
+                const el = document.getElementById('round-duration-countdown');
+                if (el) el.innerText = formatRemainingRoundTime();
+            }, 1000);
+        }
+
+        function playGoalCelebrationAudioAndVisuals() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    g.gain.setValueAtTime(0.4, now + idx * 0.12);
+                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 0.4);
+                });
+            } catch(e) {}
+
+            try {
+                confetti({ particleCount: 200, spread: 120, origin: { y: 0.5 } });
+                triggerMegaFireworksVisuals();
+            } catch(e) {}
+        }
+
+        function playTournamentWinAudioAndVisuals() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                [440, 554.37, 659.25, 880, 1108.73, 1318.51].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.15);
+                    g.gain.setValueAtTime(0.5, now + idx * 0.15);
+                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.15 + 0.6);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.15);
+                    osc.stop(now + idx * 0.15 + 0.6);
+                });
+            } catch(e) {}
+
+            try {
+                let count = 0;
+                let interval = setInterval(() => {
+                    confetti({ particleCount: 120, spread: 150, origin: { x: Math.random(), y: Math.random() * 0.5 } });
+                    count++;
+                    if (count > 6) clearInterval(interval);
+                }, 300);
+                triggerMegaFireworksVisuals();
+            } catch(e) {}
+        }
+
+        function triggerMegaFireworksVisuals() {
+            const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#ec4899', '#a855f7'];
+            for (let i = 0; i < 30; i++) {
+                const fw = document.createElement('div');
+                fw.className = 'mega-firework';
+                fw.style.left = Math.random() * 90 + 5 + '%';
+                fw.style.top = Math.random() * 80 + 10 + '%';
+                fw.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                fw.style.boxShadow = `0 0 25px ${fw.style.backgroundColor}`;
                 document.body.appendChild(fw);
                 setTimeout(() => { fw.remove(); }, 1200);
             }
         }
 
         function initFirebaseRealtimeSync() {
+            if (!penaltyRef) return;
             penaltyRef.on('value', (snapshot) => {
                 const data = snapshot.val();
                 if (data) {
@@ -415,7 +645,7 @@
                     }
                     if (typeof data.isGameLive === 'boolean') state.isGameLive = data.isGameLive;
                     if (typeof data.isPointsLive === 'boolean') state.isPointsLive = data.isPointsLive;
-                    if (Array.isArray(data.teams)) state.teams = data.teams;
+                    if (Array.isArray(data.teams) && data.teams.length >= 2) state.teams = data.teams;
                     state.studentAssignments = data.studentAssignments || {};
                     state.studentResults = data.studentResults || {};
                     if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 1;
@@ -508,7 +738,11 @@
         function updateTimerDisplayInUI() {
             const mins = Math.floor(remainingSeconds / 60);
             const secs = remainingSeconds % 60;
-            const formattedTime = `${mins}:${secs < 10 ? '0' : ''}${secs}`;  const timerElStudent = document.getElementById('shot-timer-badge'); if (timerElStudent) { timerElStudent.innerText = `⏱️ الوقت المتبقي: ${formattedTime}`;
+            const formattedTime = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+
+            const timerElStudent = document.getElementById('shot-timer-badge');
+            if (timerElStudent) {
+                timerElStudent.innerText = `⏱️ الوقت المتبقي: ${formattedTime}`;
             }
 
             const miniTimer = document.getElementById('mini-giant-timer');
@@ -518,6 +752,10 @@
         }
 
         function pushStateToCloud(successMsg = "") {
+            if (!penaltyRef) {
+                if (successMsg) showToast(successMsg);
+                return;
+            }
             const payload = {
                 customMasterQuestionBank: masterQuestionBank,
                 isGameLive: state.isGameLive,
@@ -630,8 +868,10 @@
         function renderHome() {
             state.view = 'home';
             updateLiveStatusBadgeInHeader();
-            document.getElementById('left-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">ركلات الترجيح ⚽</div>`;
-            document.getElementById('right-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">منطقة التتويج 🏆</div>`;
+            const leftWing = document.getElementById('left-wing-team');
+            const rightWing = document.getElementById('right-wing-team');
+            if (leftWing) leftWing.innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">ركلات الترجيح ⚽</div>`;
+            if (rightWing) rightWing.innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">منطقة التتويج 🏆</div>`;
 
             const penaltyBadge = state.isGameLive
                 ? `<span class="bg-emerald-600/30 border border-emerald-400 text-emerald-200 px-3 py-1 rounded-full text-xs font-black">⚽ ركلات الترجيح: مفتوحة</span>`
@@ -652,6 +892,7 @@
                    </button>`;
 
             const box = document.getElementById('app-center');
+            if (!box) return;
             box.style.backgroundColor = '#11221c';
             box.style.borderColor = '#23473a';
             box.innerHTML = `
@@ -661,7 +902,8 @@
                             🏆 ركلات الترجيح وبطولة جمع النقاط
                         </div>
                         <div class="flex flex-wrap justify-center gap-2">
-                            ${penaltyBadge}${pointsBadge}
+                            ${penaltyBadge}
+                            ${pointsBadge}
                         </div>
                     </div>
                     <div class="space-y-1.5">
@@ -725,7 +967,7 @@
                 return;
             }
             myStudentName = resolveOfficialStudentName(inputVal);
-            localStorage.setItem('akkour_penalty_my_name', myStudentName);
+            try { localStorage.setItem('akkour_penalty_my_name', myStudentName); } catch (e) {}
             const m = document.getElementById('student-login-modal');
             if (m) m.remove();
             enterStudentArenaDirectly();
@@ -765,7 +1007,6 @@
             pushStateToCloud(state.isPointsLive ? "🟢 تم فتح بطولة جمع النقاط للطلاب!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
-        // ==================== جدول الجولات الهجري وتخصيص أسئلة كل جولة (بطولة النقاط فقط) ====================
         function onChangeHijriDateItem(roundIdx, hijriStr) {
             ensurePointsDefaults();
             state.hijriRoundDates[roundIdx] = hijriStr.trim() || `${roundIdx + 1}/7`;
@@ -781,7 +1022,16 @@
             }
             const ptsPerQ = derivePointsPerQuestionFromCount(safeQ);
             renderPointsTeacherMode();
-            pushStateToCloud(`❓ الجولة (${roundIdx + 1}): (${safeQ}) ${safeQ === 1 ? 'سؤال (3 نقاط)' : safeQ === 2 ? 'سؤالان (1.5 نقطة لكل سؤال)' : `أسئلة (${ptsPerQ} ن/سؤال)`}`); }  function buildPointsRoundsScheduleHTML(isTeacherEditable = false) { ensurePointsDefaults(); const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) \vert{}\vert{} 1)); let rows = ''; for (let r = 0; r < count; r++) { const rNum = r + 1; const hDate = state.hijriRoundDates[r] \vert{}\vert{} `${rNum}/7`;
+            pushStateToCloud(`❓ الجولة (${roundIdx + 1}): (${safeQ}) ${safeQ === 1 ? 'سؤال (3 نقاط)' : safeQ === 2 ? 'سؤالان (1.5 نقطة لكل سؤال)' : `أسئلة (${ptsPerQ} ن/سؤال)`}`);
+        }
+
+        function buildPointsRoundsScheduleHTML(isTeacherEditable = false) {
+            ensurePointsDefaults();
+            const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
+            let rows = '';
+            for (let r = 0; r < count; r++) {
+                const rNum = r + 1;
+                const hDate = state.hijriRoundDates[r] || `${rNum}/7`;
                 const qInRound = getRoundQuestionsCount(rNum);
                 const ptsEach = derivePointsPerQuestionFromCount(qInRound);
                 const isCurrent = (Number(state.currentChampionshipRound) === rNum);
@@ -804,10 +1054,12 @@
                     <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${isCurrent ? 'bg-emerald-950/60 border-emerald-400' : 'bg-slate-950/80 border-white/10'} text-xs flex-wrap">
                         <div class="flex items-center gap-2">
                             <span class="bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded text-[10px]">الجولة ${rNum}</span>
-                            <span class="font-bold text-white">التاريخ الهجري: <strong class="text-amber-300">${hDate}</strong></span>${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-black">الجارية</span>' : ''}
+                            <span class="font-bold text-white">التاريخ الهجري: <strong class="text-amber-300">${hDate}</strong></span>
+                            ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-black">الجارية</span>' : ''}
                         </div>
                         <div class="flex items-center gap-1.5">
-                            ${dateControl}${qControl}
+                            ${dateControl}
+                            ${qControl}
                         </div>
                     </div>
                 `;
@@ -816,7 +1068,7 @@
             return `
                 <div class="bg-slate-950/85 border border-sky-400/40 rounded-xl p-2.5 space-y-1.5 text-right">
                     <div class="flex justify-between items-center flex-wrap gap-1">
-                        <span class="text-xs font-black text-sky-300">📅 جدول جولات البطولة بالتاريخ الهجري والأسئلة (${count}${count === 1 ? 'جولة' : count === 2 ? 'جولتان' : 'جولات'}):</span>
+                        <span class="text-xs font-black text-sky-300">📅 جدول جولات البطولة بالتاريخ الهجري والأسئلة (${count} ${count === 1 ? 'جولة' : count === 2 ? 'جولتان' : 'جولات'}):</span>
                         <span class="text-[10px] text-emerald-300 font-bold">تبدأ 12:00 ص وتغلق 11:59 م</span>
                     </div>
                     <div class="space-y-1 max-h-44 overflow-y-auto pr-0.5">
@@ -826,14 +1078,32 @@
             `;
         }
 
+        function getPointsLeaderGapInfo() {
+            ensurePointsDefaults();
+            const ranked = [...studentsList]
+                .map(name => ({ name, pts: Number(state.studentPoints[name] || 0), color: state.studentColors[name] || '#2563eb' }))
+                .sort((a, b) => b.pts - a.pts);
+
+            const first = ranked[0] || { name: '-', pts: 0 };
+            const second = ranked[1] || { name: '-', pts: 0 };
+            const gap = Number((first.pts - second.pts).toFixed(1));
+            const achievedSixGap = (first.pts > 0 && gap >= 6);
+            return { ranked, first, second, gap, achievedSixGap };
+        }
+
         function buildPointsRoundsToolsPanel() {
             ensurePointsDefaults();
             let roundsOptionsHtml = '';
             for (let r = 1; r <= 15; r++) {
                 const label = r === 1 ? 'جولة واحدة (1)' : r === 2 ? 'جولتان (2)' : `${r} جولات`;
-                roundsOptionsHtml += `<option value="${r}" ${Number(state.totalChampionshipRounds) === r ? 'selected' : ''}>${label}</option>`; }  let activeRoundOptionsHtml = ''; for (let ar = 1; ar <= Number(state.totalChampionshipRounds \vert{}\vert{} 1); ar++) { const hLbl = state.hijriRoundDates[ar - 1] \vert{}\vert{} `${ar}/7`;
+                roundsOptionsHtml += `<option value="${r}" ${Number(state.totalChampionshipRounds) === r ? 'selected' : ''}>${label}</option>`;
+            }
+
+            let activeRoundOptionsHtml = '';
+            for (let ar = 1; ar <= Number(state.totalChampionshipRounds || 1); ar++) {
+                const hLbl = state.hijriRoundDates[ar - 1] || `${ar}/7`;
                 const qLbl = getRoundQuestionsCount(ar);
-                activeRoundOptionsHtml += `<option value="${ar}" ${Number(state.currentChampionshipRound) === ar ? 'selected' : ''}>الجولة ${ar} من ${state.totalChampionshipRounds} (${hLbl} هـ • ${qLbl}${qLbl === 2 ? 'سؤالان' : 'سؤال'})</option>`;
+                activeRoundOptionsHtml += `<option value="${ar}" ${Number(state.currentChampionshipRound) === ar ? 'selected' : ''}>الجولة ${ar} من ${state.totalChampionshipRounds} (${hLbl} هـ • ${qLbl} ${qLbl === 2 ? 'سؤالان' : 'سؤال'})</option>`;
             }
 
             const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
@@ -862,4 +1132,57 @@
 
                         <div class="bg-slate-950/90 border border-sky-400/40 rounded-xl p-2 space-y-1">
                             <label class="text-[11px] font-black text-sky-300 block">⏰ 2. وقت محدد لكل جولة (12 ص - 11:59 م):</label>
-                            <select
+                            <select id="icon-duration-select" onchange="onChangeRoundDurationIcon(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-lg p-2 text-xs font-bold text-white cursor-pointer">
+                                <option value="24" ${Number(state.roundDurationHours) === 24 ? 'selected' : ''}>24 ساعة لكل جولة</option>
+                                <option value="48" ${Number(state.roundDurationHours) === 48 ? 'selected' : ''}>48 ساعة لكل جولة</option>
+                                <option value="72" ${Number(state.roundDurationHours) === 72 ? 'selected' : ''}>72 ساعة لكل جولة</option>
+                            </select>
+                            <div class="flex items-center justify-between bg-slate-900/90 rounded-lg px-2 py-1 text-[11px]">
+                                <span id="round-duration-countdown" class="font-black text-amber-300">${formatRemainingRoundTime()}</span>
+                                <button type="button" onclick="restartRoundClockNow()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-2 py-0.5 rounded text-[10px] cursor-pointer">بدء الوقت</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/90 border border-emerald-400/40 rounded-xl p-2 space-y-1">
+                            <label class="text-[11px] font-black text-emerald-300 block">❓ 3. أسئلة الجولة الحالية (${activeQCount === 1 ? 'سؤال = 3 ن' : activeQCount === 2 ? 'سؤالان = 1.5 ن' : `${activeQCount} أسئلة`}):</label>
+                            <select id="icon-qperround-select" onchange="onChangeQuestionsPerRoundIcon(this.value)" class="w-full bg-slate-900 border border-white/25 rounded-lg p-2 text-xs font-bold text-white cursor-pointer">
+                                <option value="1" ${activeQCount === 1 ? 'selected' : ''}>سؤال واحد (1) ← 3 نقاط تلقائياً</option>
+                                <option value="2" ${activeQCount === 2 ? 'selected' : ''}>سؤالان (2) ← 1.5 نقطة لكل سؤال تلقائياً</option>
+                                <option value="3" ${activeQCount === 3 ? 'selected' : ''}>3 أسئلة في الجولة</option>
+                                <option value="4" ${activeQCount === 4 ? 'selected' : ''}>4 أسئلة في الجولة</option>
+                                <option value="5" ${activeQCount === 5 ? 'selected' : ''}>5 أسئلة في الجولة</option>
+                            </select>
+                            <div class="text-[10px] text-purple-200 font-bold px-1">
+                                الأول: <span class="text-amber-300">${first.name}</span> (${first.pts} ن)
+                            </div>
+                        </div>
+                    </div>
+
+                    ${buildPointsRoundsScheduleHTML(true)}
+
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="saveRoundsToolsAndBroadcast()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow border border-emerald-200 cursor-pointer">
+                            💾 حفظ وتعميم أدوات الجولات والتواريخ والأسئلة للطلاب
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveRoundsToolsAndBroadcast() {
+            const rSel = document.getElementById('icon-rounds-select');
+            if (rSel) {
+                state.totalChampionshipRounds = Math.min(15, Math.max(1, parseInt(rSel.value) || 1));
+            }
+            const arSel = document.getElementById('icon-active-round-select');
+            if (arSel) {
+                state.currentChampionshipRound = Math.min(state.totalChampionshipRounds, Math.max(1, parseInt(arSel.value) || 1));
+            }
+            const dSel = document.getElementById('icon-duration-select');
+            if (dSel) {
+                state.roundDurationHours = parseInt(dSel.value) || 24;
+            }
+            const qSel = document.getElementById('icon-qperround-select');
+            if (qSel) {
+                const chosenQ = Math.min(5, Math.max(1, parseInt(qSel.value) || 1));
+                const rIdx = Math.max(0, Number(state.currentChampionshipRound
