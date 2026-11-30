@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ركلات الترجيح وبطولة جمع النقاط - أ. عبد الله عكور</title>
+    <title>ركلات الترجيح وبطولة جمع النقاط - أ. عبد الله محمد عكور</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -80,20 +80,6 @@
             box-shadow: 0 12px 30px rgba(0,0,0,0.6);
             z-index: 9999;
             border: 2px solid #a7f3d0;
-        }
-        @keyframes bigFireworks {
-            0% { transform: scale(0.3); opacity: 1; }
-            50% { transform: scale(2.2); opacity: 0.9; }
-            100% { transform: scale(3.5); opacity: 0; }
-        }
-        .mega-firework {
-            position: fixed;
-            width: 25px;
-            height: 25px;
-            border-radius: 50%;
-            animation: bigFireworks 1.2s infinite ease-out;
-            z-index: 99999;
-            pointer-events: none;
         }
     </style>
 </head>
@@ -461,9 +447,7 @@
         }
 
         function playTournamentWinAudioAndVisuals() {
-            try {
-                confetti({ particleCount: 200, spread: 140, origin: { y: 0.5 } });
-            } catch(e) {}
+            try { confetti({ particleCount: 200, spread: 140, origin: { y: 0.5 } }); } catch(e) {}
         }
 
         function initFirebaseRealtimeSync() {
@@ -710,7 +694,7 @@
                     <div class="space-y-3 pt-2 max-w-md mx-auto">
                         ${studentBtnHtml}
                         <button type="button" onclick="openPinModal()" class="w-full bg-[#fbbf24] hover:bg-[#f59e0b] text-slate-950 font-black py-4 px-5 rounded-2xl shadow-xl flex items-center justify-center gap-2 transition cursor-pointer border-2 border-amber-200 text-base md:text-lg">
-                            <span>🔐 لوحة تحكم المعلم (أ. عبد الله عكور)</span>
+                            <span>🔐 لوحة تحكم المعلم (أ. عبد الله محمد عكور)</span>
                         </button>
                     </div>
                 </div>
@@ -1826,4 +1810,198 @@
             `;
 
             const qList = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : [state.pointsQuestion];
-            const questionsCardsHtml = qList.map((qItem
+            const questionsCardsHtml = qList.map((qItem, qIdx) => {
+                const pickedDraft = studentDraftAnswers[qIdx];
+                const optsHtml = (qItem && Array.isArray(qItem.options))
+                    ? qItem.options.map((opt, oIdx) => {
+                        const disabledAttr = (!state.pointsRoundOpen || alreadyAnswered) ? 'disabled' : '';
+                        const chosenMark = (pickedDraft && pickedDraft.chosenIdx === oIdx) ? 'ring-4 ring-emerald-400 bg-emerald-100' : '';
+                        return `<button type="button" ${disabledAttr} onclick="submitStudentMultiPointsAnswer(${qIdx}, ${oIdx})" class="corner-btn ${chosenMark} rounded-xl text-sm font-black shadow-lg disabled:opacity-50">${opt}</button>`;
+                    }).join('')
+                    : '';
+                return `
+                    <div class="bg-slate-100 text-slate-950 p-3 rounded-xl border-2 border-amber-300 space-y-2">
+                        <p class="text-xs md:text-base font-black">سؤال ${qIdx + 1}: ${qItem.text}</p>
+                        <div class="grid grid-cols-2 gap-2">${optsHtml}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const box = document.getElementById('app-center');
+            box.style.backgroundColor = myColor + '22';
+            box.style.borderColor = myColor;
+            box.innerHTML = `
+                <div class="space-y-3 text-white text-right">
+                    <div class="border-2 py-2 px-3 rounded-xl text-xs md:text-sm font-black flex justify-between items-center shadow" style="background-color:${myColor}; border-color:#fff;">
+                        <span>⭐ البطل: <span class="text-amber-200 underline">${myStudentName}</span> | نقاطك: <span class="text-yellow-200">${myPts}</span></span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openCompetitorsModal()" class="bg-indigo-700 text-xs px-2.5 py-1 rounded-lg text-white font-black cursor-pointer">🏆 متابعة الفرق</button>
+                            <button type="button" onclick="openStudentLoginModal()" class="bg-slate-900/80 text-xs px-2.5 py-1 rounded-lg text-amber-200 font-bold cursor-pointer">تعديل</button>
+                        </div>
+                    </div>
+                    ${state.pointsRoundOpen ? `
+                        <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-amber-400 text-center space-y-3">
+                            <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${state.currentChampionshipRound}/${state.totalChampionshipRounds}) • ${activeHijri} هـ • ${activePtsEach} ن/سؤال</span>
+                            <div class="space-y-2.5 text-right">${questionsCardsHtml}</div>
+                            ${alreadyAnswered ? '<p class="text-xs font-black text-emerald-700">✅ تم تسجيل إجابتك في هذه الجولة.</p>' : ''}
+                        </div>
+                    ` : `
+                        <div class="bg-black/55 border-2 border-amber-400/40 rounded-2xl p-4 text-center">
+                            <p class="text-sm font-black text-amber-300">⏳ الجولة مغلقة حالياً...</p>
+                        </div>
+                    `}
+                    ${buildPointsMatrixAndLeaderboardHTML(false)}
+                    <div class="text-center"><button type="button" onclick="renderHome()" class="text-xs text-purple-300 underline pt-1 cursor-pointer">العودة للشاشة الرئيسية</button></div>
+                </div>
+            `;
+        }
+
+        function submitStudentMultiPointsAnswer(qIdx, chosenIdx) {
+            enforceDailyCutoffAndWindow();
+            if (!state.pointsRoundOpen || state.pointsAnsweredThisRound[myStudentName]) return;
+            ensurePointsDefaults();
+            const qList = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : [state.pointsQuestion];
+            const targetQ = qList[qIdx];
+            if (!targetQ) return;
+            studentDraftAnswers[qIdx] = { chosenIdx, isCorrect: (Number(chosenIdx) === Number(targetQ.correctIndex)) };
+            const totalInRound = qList.length;
+            const answeredCount = Object.keys(studentDraftAnswers).length;
+            const ptsEach = derivePointsPerQuestionFromCount(totalInRound);
+
+            if (totalInRound === 1 || answeredCount >= totalInRound) {
+                let correctTotal = 0;
+                for (let k = 0; k < totalInRound; k++) {
+                    if (studentDraftAnswers[k] && studentDraftAnswers[k].isCorrect) correctTotal++;
+                }
+                const earned = Number((correctTotal * ptsEach).toFixed(1));
+                state.studentPoints[myStudentName] = Number((Number(state.studentPoints[myStudentName] || 0) + earned).toFixed(1));
+                state.pointsAnsweredThisRound[myStudentName] = true;
+                studentDraftAnswers = {};
+                if (earned > 0) {
+                    alert(`🎉 أحسنت يا (${myStudentName})! حصلت على (+${earned} نقطة).`);
+                    playGoalCelebrationAudioAndVisuals();
+                } else {
+                    alert(`ℹ️ تبقى نقاطك (${state.studentPoints[myStudentName]} نقطة) دون خصم.`);
+                }
+                pushStateToCloud();
+                renderStudentPointsArena();
+            } else {
+                renderStudentPointsArena();
+            }
+        }
+
+        function refreshStudentArenaUI() {
+            if (state.view !== 'student') return;
+            if (!state.isGameLive && !state.isPointsLive) { renderHome(); return; }
+            if (state.isPointsLive && !state.isGameLive) { renderStudentPointsArena(); return; }
+            renderWingsForStudent();
+            const sharedMini = document.getElementById('student-shared-mini-screen');
+            if (sharedMini) sharedMini.innerHTML = buildMiniStudentPreviewHTML();
+            const shootBtn = document.getElementById('btn-student-shoot');
+            if (!shootBtn) return;
+
+            const isMyTurn = (state.isShootingOpen && state.activeShooter && isSameStudent(state.activeShooter, myStudentName));
+            if (isMyTurn) {
+                shootBtn.disabled = false;
+                shootBtn.className = "w-full bg-[#2563eb] text-white py-4 px-4 rounded-2xl text-base font-black shadow-xl animate-pulse cursor-pointer border-2 border-sky-200";
+                shootBtn.innerHTML = `⚽ دورك الآن يا <span class="text-amber-300 underline">${myStudentName}</span>! اضغط للتسديد`;
+                document.getElementById('student-q-text').innerText = (state.activeQuestion && state.activeQuestion.text) ? state.activeQuestion.text : 'جاري تحميل السؤال...';
+                const corners = document.getElementById('student-goal-corners');
+                corners.innerHTML = '';
+                if (state.activeQuestion && Array.isArray(state.activeQuestion.options)) {
+                    state.activeQuestion.options.forEach((opt, idx) => {
+                        const btn = document.createElement('button');
+                        btn.type = "button";
+                        btn.className = "corner-btn rounded-xl text-base font-black shadow-lg";
+                        btn.innerText = opt;
+                        const isCorrectAnswer = (idx === Number(state.activeQuestion.correctIndex));
+                        btn.onclick = () => executeStudentKick(isCorrectAnswer, state.activeShooter, state.activeTeamId);
+                        corners.appendChild(btn);
+                    });
+                }
+                studentActiveTab = 'shoot';
+                document.getElementById('pane-student-shoot').classList.remove('hidden');
+                document.getElementById('pane-student-watch').classList.add('hidden');
+            } else {
+                shootBtn.disabled = true;
+                shootBtn.className = "w-full bg-slate-800 text-slate-400 py-4 px-4 rounded-2xl text-sm font-black cursor-not-allowed border-2 border-white/15";
+                shootBtn.innerHTML = state.isShootingOpen && state.activeShooter ? `⏳ يسدد الآن: ${state.activeShooter}` : `⏳ أيقونة التسديد`;
+                studentActiveTab = 'watch';
+                document.getElementById('pane-student-shoot').classList.add('hidden');
+                document.getElementById('pane-student-watch').classList.remove('hidden');
+            }
+        }
+
+        function switchStudentTab(tab) {
+            const shootBtn = document.getElementById('btn-student-shoot');
+            if (tab === 'shoot') {
+                if (shootBtn && !shootBtn.disabled) {
+                    studentActiveTab = 'shoot';
+                    document.getElementById('pane-student-shoot').classList.remove('hidden');
+                    document.getElementById('pane-student-watch').classList.add('hidden');
+                } else {
+                    alert("⏳ انتظر حتى يختار المعلم اسمك!");
+                }
+            } else {
+                studentActiveTab = 'watch';
+                document.getElementById('pane-student-shoot').classList.add('hidden');
+                document.getElementById('pane-student-watch').classList.remove('hidden');
+            }
+        }
+
+        function renderWingsForStudent() {
+            const leftWing = document.getElementById('left-wing-team');
+            const rightWing = document.getElementById('right-wing-team');
+            if (!leftWing || !rightWing) return;
+            leftWing.innerHTML = renderSingleWingHTMLForStudent(state.teams[0]);
+            rightWing.innerHTML = renderSingleWingHTMLForStudent(state.teams[1]);
+        }
+
+        function renderSingleWingHTMLForStudent(teamObj) {
+            const activeInfo = (state.isShootingOpen && state.activeTeamId === teamObj.id && state.activeShooter)
+                ? `<div class="bg-amber-500/20 border border-amber-400 p-2 rounded-xl text-center animate-pulse mt-2"><p class="text-xs font-black text-amber-300">⚽ يسدد الآن:<br>${state.activeShooter}</p></div>`
+                : `<div class="bg-black/30 p-1.5 rounded-xl text-center mt-2"><p class="text-[11px] text-slate-400">في انتظار التسديدة...</p></div>`;
+            return `
+                <div class="space-y-2">
+                    <div class="p-3 rounded-xl border-2 text-center shadow" style="background:${teamObj.color}33; border-color:${teamObj.color}">
+                        <h4 class="font-black text-sm text-white">${teamObj.name}</h4>
+                        <p class="text-3xl font-black text-white mt-0.5">${teamObj.score || 0}</p>
+                        ${renderKicksCirclesHTML(teamObj)}
+                    </div>
+                    ${activeInfo}
+                </div>
+            `;
+        }
+
+        function executeStudentKick(isCorrect, shooterName, teamId) {
+            stopShotTimer();
+            let resultMsg = '';
+            if (!state.studentResults[shooterName]) state.studentResults[shooterName] = [];
+            if (isCorrect) {
+                const tIdx = (teamId || 1) - 1;
+                if (state.teams[tIdx]) state.teams[tIdx].score = (state.teams[tIdx].score || 0) + 1;
+                resultMsg = `🎉 جوووووول! سجل البطل (${shooterName}) هدفاً رائعاً!`;
+                state.studentResults[shooterName].push('goal');
+                alert(resultMsg);
+                playGoalCelebrationAudioAndVisuals();
+            } else {
+                resultMsg = `❌ ضاعت الركلة! ارتطمت كرة البطل (${shooterName}) بالقائم!`;
+                state.studentResults[shooterName].push('miss');
+                alert(resultMsg);
+            }
+            state.isShootingOpen = false;
+            state.activeShooter = '';
+            state.lastShotResult = resultMsg;
+            let totalShotsCount = 0;
+            Object.values(state.studentResults).forEach(arr => { totalShotsCount += arr.length; });
+            if (totalShotsCount >= (state.totalKicksPerTeam * 2)) state.isTournamentFinished = true;
+            pushStateToCloud();
+            refreshStudentArenaUI();
+        }
+
+        ensurePointsDefaults();
+        initFirebaseRealtimeSync();
+        renderHome();
+    </script>
+</body>
+</html>
