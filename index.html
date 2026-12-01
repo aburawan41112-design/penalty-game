@@ -57,9 +57,6 @@
     <header class="w-full max-w-7xl bg-[#2a174a]/95 px-4 py-2 rounded-2xl shadow-lg flex justify-between items-center border border-purple-400/30 z-40 flex-wrap gap-2">
         <span class="text-xs md:text-sm font-black text-white">أ. عبد الله محمد عكور</span>
         <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" onclick="randomizeStudentColors()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-black px-3 py-1 rounded-full border border-purple-200 shadow cursor-pointer">
-                🎨 ألوان عشوائية
-            </button>
             <span id="global-live-status-badge" class="bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow">🔴 المعلم مغلق اللعبة</span>
             <span id="global-cloud-status" class="bg-emerald-950 text-emerald-300 text-[11px] font-black px-3 py-1 rounded-full border border-emerald-400/50">🟢 مزامنة فورية نشطة</span>
             <span class="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full shadow">الصف الثالث الابتدائي • ثالث ١</span>
@@ -184,7 +181,7 @@
 
             <div class="flex justify-center gap-3 pt-1 flex-wrap">
                 <button type="button" onclick="saveAndCloseQuestionsModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 px-8 rounded-xl text-sm shadow-lg border border-emerald-200 cursor-pointer">
-                    💾 حفظ وتعميم إرسال الأسئلة
+                    💾 حفظ وتعميم الأسئلة
                 </button>
             </div>
         </div>
@@ -221,6 +218,7 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
         const pointsRef = db.ref('points_championship_akkour_2026_v7');
+        const liveStatusRef = pointsRef.child('liveStatus');
 
         const studentsList = [
             "أديب عبدالله العمري", "بتال عبد الرحيم المطيري", "حسام يحيى المالكي", "حسن محمد الدوسري",
@@ -465,6 +463,7 @@
         let roundCountdownInterval = null;
         let studentDraftAnswers = {};
         let toastTimer = null;
+        let localLockUntil = 0;
 
         function getRoundQuestionsCount(roundNum) {
             const idx = Math.max(0, (Number(roundNum) || 1) - 1);
@@ -513,6 +512,15 @@
             toastTimer = setTimeout(() => { t.classList.add('hidden'); }, 3500);
         }
 
+        function refreshActiveView() {
+            updateLiveStatusBadgeInHeader();
+            if (state.view === 'home') renderHome();
+            else if (state.view === 'teacher') renderPointsTeacherMode();
+            else if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
+            else if (state.view === 'student') renderStudentPointsArena();
+            else if (state.view === 'penalty') renderPenaltyArena();
+        }
+
         function updateLiveStatusBadgeInHeader() {
             const badge = document.getElementById('global-live-status-badge');
             if (!badge) return;
@@ -520,13 +528,13 @@
             const penaltyActive = Boolean(state.isPenaltyLive);
             if (pointsActive && penaltyActive) {
                 badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 مباشر (النقاط والترجيح مفتوحان)";
+                badge.innerText = "🟢 تم فتح الجولة (النقاط والترجيح مفتوحان)";
             } else if (pointsActive) {
                 badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 مباشر (بطولة جمع النقاط مفتوحة)";
+                badge.innerText = "🟢 تم فتح الجولة (بطولة جمع النقاط مفتوحة)";
             } else if (penaltyActive) {
                 badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 مباشر (ركلات الترجيح مفتوحة)";
+                badge.innerText = "🟢 تم فتح الجولة (ركلات الترجيح مفتوحة)";
             } else {
                 badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow";
                 badge.innerText = "🔴 المعلم مغلق اللعبة";
@@ -573,8 +581,10 @@
             try { confetti({ particleCount: 180, spread: 110, origin: { y: 0.5 } }); } catch(e) {}
         }
 
-        function applyCloudSnapshot(data) {
+        function applyCloudSnapshot(data, ignoreLiveLock = false) {
             if (!data) return;
+            const locked = !ignoreLiveLock && (Date.now() < localLockUntil);
+
             if (Array.isArray(data.customMasterQuestionBank) && data.customMasterQuestionBank.length > 0) {
                 masterQuestionBank = data.customMasterQuestionBank.map(q => ({
                     subject: q.subject || 'لغتي',
@@ -584,10 +594,23 @@
                     correctIndex: Number(q.correctIndex || 0)
                 }));
             }
-            if (typeof data.isPointsLive === 'boolean') state.isPointsLive = data.isPointsLive;
-            if (typeof data.isPenaltyLive === 'boolean') state.isPenaltyLive = data.isPenaltyLive;
+
+            if (!locked) {
+                const ls = data.liveStatus || {};
+                if (typeof ls.isPointsLive === 'boolean') state.isPointsLive = ls.isPointsLive;
+                else if (typeof data.isPointsLive === 'boolean') state.isPointsLive = data.isPointsLive;
+
+                if (typeof ls.pointsRoundOpen === 'boolean') state.pointsRoundOpen = ls.pointsRoundOpen;
+                else if (typeof data.pointsRoundOpen === 'boolean') state.pointsRoundOpen = data.pointsRoundOpen;
+
+                if (typeof ls.isPenaltyLive === 'boolean') state.isPenaltyLive = ls.isPenaltyLive;
+                else if (typeof data.isPenaltyLive === 'boolean') state.isPenaltyLive = data.isPenaltyLive;
+
+                if (ls.currentChampionshipRound) state.currentChampionshipRound = Number(ls.currentChampionshipRound) || state.currentChampionshipRound;
+                else if (data.currentChampionshipRound) state.currentChampionshipRound = Number(data.currentChampionshipRound) || 1;
+            }
+
             if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 6;
-            if (data.currentChampionshipRound) state.currentChampionshipRound = Number(data.currentChampionshipRound) || 1;
             if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 2;
             if (Array.isArray(data.perRoundQuestionCounts)) state.perRoundQuestionCounts = data.perRoundQuestionCounts;
             if (Array.isArray(data.hijriRoundDates)) state.hijriRoundDates = data.hijriRoundDates;
@@ -605,7 +628,6 @@
             if (Array.isArray(data.selectedQuestionIndices)) state.selectedQuestionIndices = data.selectedQuestionIndices;
             if (Array.isArray(data.usedQuestionIndices)) state.usedQuestionIndices = data.usedQuestionIndices;
             if (data.pointsTarget) state.pointsTarget = Number(data.pointsTarget) || (state.totalChampionshipRounds * 3);
-            if (typeof data.pointsRoundOpen === 'boolean') state.pointsRoundOpen = data.pointsRoundOpen;
             if (data.pointsRoundNumber) state.pointsRoundNumber = data.pointsRoundNumber;
             if (data.pointsQuestion && data.pointsQuestion.text) {
                 state.pointsQuestion = {
@@ -623,17 +645,12 @@
             state.studentPoints = data.studentPoints || {};
             state.pointsAnsweredThisRound = data.pointsAnsweredThisRound || {};
             ensurePointsDefaults();
-            updateLiveStatusBadgeInHeader();
-            if (state.view === 'home') renderHome();
-            else if (state.view === 'teacher') renderPointsTeacherMode();
-            else if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
-            else if (state.view === 'student') renderStudentPointsArena();
-            else if (state.view === 'penalty') renderPenaltyArena();
+            refreshActiveView();
         }
 
         function pullLatestStateOnce() {
             pointsRef.once('value').then((snap) => {
-                if (snap && snap.exists()) applyCloudSnapshot(snap.val());
+                if (snap && snap.exists()) applyCloudSnapshot(snap.val(), false);
             }).catch(() => {});
         }
 
@@ -641,21 +658,53 @@
             pullLatestStateOnce();
             pointsRef.on('value', (snapshot) => {
                 if (!snapshot || !snapshot.exists()) return;
-                applyCloudSnapshot(snapshot.val());
+                applyCloudSnapshot(snapshot.val(), false);
             }, () => {});
-            setInterval(pullLatestStateOnce, 4000);
+            setInterval(pullLatestStateOnce, 2000);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) pullLatestStateOnce();
             });
             window.addEventListener('focus', pullLatestStateOnce);
         }
 
+        function syncLiveStatusImmediate(msg = "") {
+            localLockUntil = Date.now() + 3000;
+            if (msg) showToast(msg);
+            refreshActiveView();
+            const livePayload = {
+                isPointsLive: Boolean(state.isPointsLive),
+                pointsRoundOpen: Boolean(state.pointsRoundOpen),
+                isPenaltyLive: Boolean(state.isPenaltyLive),
+                currentChampionshipRound: Number(state.currentChampionshipRound || 1),
+                pointsRoundNumber: Number(state.pointsRoundNumber || 1),
+                updatedAt: Date.now()
+            };
+            liveStatusRef.set(livePayload).catch(() => {});
+            pointsRef.update({
+                isPointsLive: Boolean(state.isPointsLive),
+                pointsRoundOpen: Boolean(state.pointsRoundOpen),
+                isPenaltyLive: Boolean(state.isPenaltyLive),
+                currentChampionshipRound: Number(state.currentChampionshipRound || 1),
+                pointsRoundNumber: Number(state.pointsRoundNumber || 1),
+                updatedAt: Date.now()
+            }).catch(() => {});
+        }
+
         function pushStateToCloud(successMsg = "") {
+            localLockUntil = Date.now() + 3000;
             if (successMsg) showToast(successMsg);
             const payload = {
                 customMasterQuestionBank: masterQuestionBank,
-                isPointsLive: state.isPointsLive,
-                isPenaltyLive: state.isPenaltyLive,
+                liveStatus: {
+                    isPointsLive: Boolean(state.isPointsLive),
+                    pointsRoundOpen: Boolean(state.pointsRoundOpen),
+                    isPenaltyLive: Boolean(state.isPenaltyLive),
+                    currentChampionshipRound: Number(state.currentChampionshipRound || 1),
+                    pointsRoundNumber: Number(state.pointsRoundNumber || 1),
+                    updatedAt: Date.now()
+                },
+                isPointsLive: Boolean(state.isPointsLive),
+                isPenaltyLive: Boolean(state.isPenaltyLive),
                 totalChampionshipRounds: state.totalChampionshipRounds,
                 currentChampionshipRound: state.currentChampionshipRound,
                 questionsPerRoundCount: state.questionsPerRoundCount,
@@ -675,7 +724,7 @@
                 selectedQuestionIndices: state.selectedQuestionIndices,
                 usedQuestionIndices: state.usedQuestionIndices,
                 pointsTarget: state.pointsTarget,
-                pointsRoundOpen: state.pointsRoundOpen,
+                pointsRoundOpen: Boolean(state.pointsRoundOpen),
                 pointsRoundNumber: state.pointsRoundNumber,
                 pointsQuestion: state.pointsQuestion,
                 studentColors: state.studentColors,
@@ -726,7 +775,7 @@
             }
         }
 
-        // شاشة البداية: العنوان المطلوب + أيقونتان متجاورتان (يمين الترجيح، يسار النقاط) في نفس مساحة الأخضر العلوي
+        // شاشة البداية: العنوان المطلوب + أيقونتان متجاورتان (يمين الترجيح، يسار النقاط) في نفس مساحة الأخضر العلوي بدون تكرار
         function renderHome() {
             state.view = 'home';
             updateLiveStatusBadgeInHeader();
@@ -736,18 +785,10 @@
             const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
             const penaltyOpenNow = Boolean(state.isPenaltyLive);
 
-            const pointsStatusBadge = pointsOpenNow
-                ? `<span class="bg-emerald-600/35 border border-emerald-400 text-emerald-200 px-3 py-1 rounded-full text-xs font-black">⭐ جمع النقاط: مفتوحة</span>`
-                : `<span class="bg-rose-600/35 border border-rose-400 text-rose-200 px-3 py-1 rounded-full text-xs font-black">⭐ جمع النقاط: مغلقة</span>`;
-
-            const penaltyStatusBadge = penaltyOpenNow
-                ? `<span class="bg-emerald-600/35 border border-emerald-400 text-emerald-200 px-3 py-1 rounded-full text-xs font-black">⚽ ركلات الترجيح: مفتوحة</span>`
-                : `<span class="bg-rose-600/35 border border-rose-400 text-rose-200 px-3 py-1 rounded-full text-xs font-black">⚽ ركلات الترجيح: مغلقة</span>`;
-
             const penaltyTwinBtn = penaltyOpenNow
                 ? `<button type="button" onclick="openPenaltyArena()" class="flex-1 bg-[#16a34a] hover:bg-[#15803d] text-white font-black py-3.5 px-3 rounded-2xl shadow-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer border-2 border-emerald-300 text-xs md:text-sm leading-tight">
                     <span>⚽ ركلات الترجيح</span>
-                    <span class="text-[11px] text-emerald-100 font-extrabold">مفتوحة • دخول</span>
+                    <span class="text-[11px] text-emerald-100 font-extrabold">تم فتح الجولة • دخول</span>
                    </button>`
                 : `<button type="button" onclick="handlePenaltyTwinClick()" class="flex-1 bg-rose-900/75 hover:bg-rose-900 text-rose-100 font-black py-3.5 px-3 rounded-2xl shadow-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer border-2 border-rose-500/80 text-xs md:text-sm leading-tight">
                     <span>⚽ ركلات الترجيح</span>
@@ -757,7 +798,7 @@
             const pointsTwinBtn = pointsOpenNow
                 ? `<button type="button" onclick="openStudentLoginModal()" class="flex-1 bg-[#16a34a] hover:bg-[#15803d] text-white font-black py-3.5 px-3 rounded-2xl shadow-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer border-2 border-emerald-300 text-xs md:text-sm leading-tight">
                     <span>⭐ بطولة جمع النقاط</span>
-                    <span class="text-[11px] text-emerald-100 font-extrabold">مفتوحة • دخول اللاعب</span>
+                    <span class="text-[11px] text-emerald-100 font-extrabold">تم فتح الجولة • دخول اللاعب</span>
                    </button>`
                 : `<button type="button" onclick="handlePointsTwinClick()" class="flex-1 bg-rose-900/75 hover:bg-rose-900 text-rose-100 font-black py-3.5 px-3 rounded-2xl shadow-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer border-2 border-rose-500/80 text-xs md:text-sm leading-tight">
                     <span>⭐ بطولة جمع النقاط</span>
@@ -769,11 +810,8 @@
             box.style.borderColor = '#23473a';
             box.innerHTML = `
                 <div class="space-y-4 py-3">
-                    <div class="flex flex-col items-center gap-2">
-                        <div class="inline-block bg-[#1f3d32] border border-emerald-500/40 text-emerald-300 px-4 py-1 rounded-full text-xs font-bold">
-                            🏆 لعبة بطولة الترجيح وجمع النقاط لمراجعة الإسلامية • الصف الثالث الابتدائي
-                        </div>
-                        <div class="flex flex-wrap justify-center gap-2">${penaltyStatusBadge}${pointsStatusBadge}</div>
+                    <div class="inline-block bg-[#1f3d32] border border-emerald-500/40 text-emerald-300 px-4 py-1 rounded-full text-xs font-bold">
+                        🏆 لعبة بطولة الترجيح وجمع النقاط لمراجعة الإسلامية • الصف الثالث الابتدائي
                     </div>
                     <div class="space-y-1.5">
                         <h2 class="text-xl md:text-3xl font-black text-white tracking-wide leading-snug">لعبة بطولة الترجيح وجمع النقاط لمراجعة الإسلامية</h2>
@@ -873,9 +911,10 @@
                             <p class="text-xs text-emerald-300 font-bold">التحكم الكامل في أهداف الترجيح والأسئلة وحالة الفتح والإغلاق</p>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="randomizeStudentColors()" class="bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">🎨 ألوان عشوائية</button>
                             <button type="button" onclick="renderPointsTeacherMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">⭐ بطولة جمع النقاط</button>
                             <button type="button" onclick="togglePenaltyLiveStatus()" class="${state.isPenaltyLive ? 'bg-emerald-600 border-emerald-200' : 'bg-rose-600 border-rose-200'} text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border cursor-pointer">
-                                ${state.isPenaltyLive ? '⚽ الترجيح: مفتوح (إغلاق)' : '⚽ الترجيح: مغلق (فتح)'}
+                                ${state.isPenaltyLive ? '🟢 تم فتح الترجيح (إغلاق)' : '🔴 الترجيح مغلق (فتح)'}
                             </button>
                             <button type="button" onclick="renderHome()" class="bg-rose-700 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">الرئيسية</button>
                         </div>
@@ -905,7 +944,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
                             <button type="button" onclick="nextPenaltyQuestion()" class="bg-purple-600 hover:bg-purple-500 text-white font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">🎲 توليد سؤال ترجيح جديد</button>
                             <button type="button" onclick="resetPenaltyScores()" class="bg-slate-800 hover:bg-slate-700 text-amber-200 font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">🔄 تصفير أهداف الترجيح</button>
-                            <button type="button" onclick="pushStateToCloud('✅ تم حفظ إعدادات ركلات الترجيح!')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">💾 حفظ إعدادات الترجيح</button>
+                            <button type="button" onclick="pushStateToCloud('✅ تم حفظ وتعميم إعدادات ركلات الترجيح!')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">💾 حفظ وتعميم</button>
                         </div>
 
                         <div class="bg-white text-slate-950 p-3 rounded-xl border-2 border-amber-400 text-xs md:text-sm font-black">
@@ -918,9 +957,7 @@
 
         function togglePenaltyLiveStatus() {
             state.isPenaltyLive = !state.isPenaltyLive;
-            updateLiveStatusBadgeInHeader();
-            renderPenaltyTeacherMode();
-            pushStateToCloud(state.isPenaltyLive ? "🟢 تم فتح ركلات الترجيح للطلاب!" : "🔴 تم إغلاق ركلات الترجيح!");
+            syncLiveStatusImmediate(state.isPenaltyLive ? "🟢 تم فتح الجولة (ركلات الترجيح مفتوحة للطلاب)!" : "🔴 تم إغلاق ركلات الترجيح!");
         }
 
         function onChangePenaltyTarget(val) {
@@ -1022,20 +1059,17 @@
         }
 
         function togglePointsLiveStatus() {
-            state.isPointsLive = !state.isPointsLive;
-            if (state.isPointsLive) {
-                state.pointsRoundOpen = true;
-            }
-            updateLiveStatusBadgeInHeader();
-            renderPointsTeacherMode();
-            pushStateToCloud(state.isPointsLive ? "🟢 تم فتح بطولة جمع النقاط للطلاب وتعميمها!" : "🔴 تم إغلاق بطولة جمع النقاط!");
+            const nextOpen = !(state.isPointsLive || state.pointsRoundOpen);
+            state.isPointsLive = nextOpen;
+            state.pointsRoundOpen = nextOpen;
+            syncLiveStatusImmediate(nextOpen ? "🟢 تم فتح الجولة (بطولة جمع النقاط مفتوحة للطلاب)!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
         function onChangeHijriDateDropdown(roundIdx, hijriStr) {
             ensurePointsDefaults();
             state.hijriRoundDates[roundIdx] = hijriStr;
             renderPointsTeacherMode();
-            showToast(`📅 تم تحديث تاريخ الجولة (${roundIdx + 1}) إلى (${hijriStr}) هـ — اضغط حفظ الجولات لتأكيد الحفظ.`);
+            showToast(`📅 تم تحديث تاريخ الجولة (${roundIdx + 1}) إلى (${hijriStr}) هـ.`);
         }
 
         function onChangeHijriDateCustomInput(roundIdx, hijriStr) {
@@ -1062,7 +1096,7 @@
                 state.hijriRoundDates[r] = fullHijriYearDates[targetPos];
             }
             renderPointsTeacherMode();
-            showToast("📅 تم ضبط التواريخ كأيام متتالية — اضغط (حفظ الجولات) لاعتمادها.");
+            showToast("📅 تم ضبط التواريخ كأيام متتالية.");
         }
 
         function enableFlexibleRoundsMode() {
@@ -1298,7 +1332,7 @@
 
             const summaryBoxHtml = state.lastSavedRoundsSummary ? `
                 <div class="bg-emerald-950/55 border-2 border-emerald-400 rounded-xl p-2.5 text-xs space-y-1">
-                    <div class="font-black text-emerald-300">📌 مختصر الجولات المحفوظة (قبل التعميم والإرسال):</div>
+                    <div class="font-black text-emerald-300">📌 مختصر الجولات المحفوظة:</div>
                     <div class="text-white font-bold">${state.lastSavedRoundsSummary}</div>
                 </div>
             ` : '';
@@ -1343,11 +1377,11 @@
                     </div>
                     ${buildPointsRoundsScheduleHTML(true)}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <button type="button" onclick="saveRoundsToolsOnly()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow border border-emerald-200 cursor-pointer">
-                            💾 حفظ الجولات وإظهار المختصر
+                        <button type="button" onclick="saveRoundsToolsAndBroadcast()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow border border-emerald-200 cursor-pointer">
+                            💾 حفظ وتعميم الجولات
                         </button>
                         <button type="button" onclick="openRoundsPreviewModal()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 px-4 rounded-xl text-xs shadow border border-amber-200 cursor-pointer">
-                            📋 معاينة الجولات والأسئلة والإجابات (للمعلم فقط)
+                            📋 معاينة الجولات والأسئلة (للمعلم فقط)
                         </button>
                     </div>
                     ${summaryBoxHtml}
@@ -1392,7 +1426,7 @@
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-1">${paletteSwatches}</div>
                     <button type="button" onclick="saveManualStudentColor()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow border border-indigo-200 cursor-pointer">
-                        💾 حفظ لون الطالب وتعميمه
+                        💾 حفظ وتعميم لون الطالب
                     </button>
                 </div>
             `;
@@ -1447,7 +1481,7 @@
             state.lastSavedRoundsSummary = `عدد الجولات: ${state.totalChampionshipRounds} | الجولة الجارية: ${state.currentChampionshipRound} | التواريخ: من ${firstDate} هـ إلى ${lastDate} هـ | الوقت: (${state.roundStartTimeLabel} ← ${state.roundEndTimeLabel}) | الأسئلة المحددة: ${state.selectedQuestionIndices.length}`;
 
             renderPointsTeacherMode();
-            pushStateToCloud("✅ تم حفظ الجولات بنجاح! راجع المختصر أو المعاينة قبل التعميم للطلاب.");
+            pushStateToCloud("✅ تم حفظ الجولات بنجاح!");
         }
 
         function saveRoundsToolsAndBroadcast() {
@@ -1460,7 +1494,7 @@
             if (state.currentChampionshipRound > state.totalChampionshipRounds) state.currentChampionshipRound = state.totalChampionshipRounds;
             syncPointsRuleForActiveRound();
             renderPointsTeacherMode();
-            showToast(`🔁 تم اختيار (${state.totalChampionshipRounds}) جولات — اضغط (حفظ الجولات) لتأكيد الحفظ.`);
+            showToast(`🔁 تم اختيار (${state.totalChampionshipRounds}) جولات.`);
         }
 
         function onChangeActiveRoundIcon(val) {
@@ -1668,7 +1702,7 @@
             closeQuestionsModal();
             if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
             else renderPointsTeacherMode();
-            pushStateToCloud(`✅ تم حفظ وتعميم إرسال الأسئلة (${state.selectedQuestionIndices.length} سؤالاً محدداً) بنجاح!`);
+            pushStateToCloud(`✅ تم حفظ وتعميم الأسئلة (${state.selectedQuestionIndices.length} سؤالاً محدداً) بنجاح!`);
         }
 
         function toggleQuestionSelection(idx) {
@@ -1823,7 +1857,7 @@
             document.getElementById('right-wing-team').innerHTML = `
                 <div class="p-2.5 rounded-xl border-2 border-sky-400 bg-sky-500/15 text-center space-y-2">
                     <h4 class="font-black text-xs text-sky-300">📊 حالة الجولة</h4>
-                    <p class="text-sm font-black ${pointsOpenNow ? 'text-emerald-300' : 'text-rose-300'}">${pointsOpenNow ? '🟢 مفتوحة' : '🔴 مغلقة'}</p>
+                    <p class="text-sm font-black ${pointsOpenNow ? 'text-emerald-300' : 'text-rose-300'}">${pointsOpenNow ? '🟢 تم فتح الجولة' : '🔴 مغلقة'}</p>
                     <button type="button" onclick="resetPointsChampionship()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-black py-2 rounded-xl text-xs cursor-pointer">🔄 تصفير النقاط</button>
                 </div>
             `;
@@ -1845,10 +1879,10 @@
                             <p class="text-xs text-emerald-300 font-bold">مراجعة شاملة للإسلامية ولغتي - الفصل الدراسي الأول</p>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="randomizeStudentColors()" class="bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">🎨 ألوان عشوائية</button>
                             <button type="button" onclick="renderPenaltyTeacherMode()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border border-indigo-200 cursor-pointer">⚽ الترجيح</button>
-                            <button type="button" onclick="renderPointsTeacherMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black shadow border border-amber-200 cursor-pointer">⭐ بطولة جمع النقاط</button>
                             <button type="button" onclick="togglePointsLiveStatus()" class="${pointsOpenNow ? 'bg-emerald-600 border-emerald-200' : 'bg-rose-600 border-rose-200'} text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border cursor-pointer">
-                                ${pointsOpenNow ? '🟢 مفتوح (إغلاق)' : '🔴 مغلق (فتح)'}
+                                ${pointsOpenNow ? '🟢 تم فتح الجولة (إغلاق)' : '🔴 النقاط مغلقة (فتح)'}
                             </button>
                             <button type="button" onclick="renderHome()" class="bg-rose-700 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">الرئيسية</button>
                         </div>
@@ -1871,8 +1905,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                            <button type="button" onclick="saveRoundsToolsAndBroadcast()" class="bg-blue-600 hover:bg-blue-500 text-white font-black py-3 px-3 rounded-xl text-xs shadow cursor-pointer">💾 حفظ وتعميم</button>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <button type="button" onclick="openPointsRoundWithQuestion()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 px-3 rounded-xl text-xs shadow cursor-pointer">🚀 إرسال الأسئلة (${activeQCount}) وفتح الجولة</button>
                             <button type="button" onclick="closePointsRound()" class="bg-rose-700 hover:bg-rose-600 text-white font-black py-3 px-3 rounded-xl text-xs shadow cursor-pointer">🔒 إغلاق الجولة</button>
                         </div>
@@ -1973,9 +2006,8 @@
             state.roundEndTimestamp = computeRoundEndTimestamp(state.roundDurationHours || 24);
             state.pointsAnsweredThisRound = {};
             studentDraftAnswers = {};
-            updateLiveStatusBadgeInHeader();
             renderPointsTeacherMode();
-            pushStateToCloud(`🚀 تم إرسال (${pickedList.length}) أسئلة وفتح الجولة للطلاب!`);
+            pushStateToCloud(`🟢 تم فتح الجولة وإرسال (${pickedList.length}) أسئلة للطلاب!`);
         }
 
         function closePointsRound() {
@@ -1984,7 +2016,6 @@
             if (state.currentChampionshipRound < state.totalChampionshipRounds) state.currentChampionshipRound++;
             state.pointsRoundNumber = state.currentChampionshipRound;
             syncPointsRuleForActiveRound();
-            updateLiveStatusBadgeInHeader();
             renderPointsTeacherMode();
             pushStateToCloud("🔒 تم إغلاق الجولة الحالية!");
         }
