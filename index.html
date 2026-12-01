@@ -219,7 +219,7 @@
         const db = firebase.database();
 
         const pointsRef = db.ref('points_championship_akkour_2026_v7');
-        const fastLiveRef = db.ref('points_fast_live_akkour');
+        const fastOpenRef = db.ref('points_round_open_fast');
 
         const studentsList = [
             "أديب عبدالله العمري", "بتال عبد الرحيم المطيري", "حسام يحيى المالكي", "حسن محمد الدوسري",
@@ -581,14 +581,32 @@
             try { confetti({ particleCount: 180, spread: 110, origin: { y: 0.5 } }); } catch(e) {}
         }
 
-        function applyFastLiveData(liveObj) {
-            if (!liveObj || typeof liveObj !== 'object') return;
-            if (typeof liveObj.isPointsLive === 'boolean') state.isPointsLive = liveObj.isPointsLive;
-            if (typeof liveObj.pointsRoundOpen === 'boolean') state.pointsRoundOpen = liveObj.pointsRoundOpen;
-            if (typeof liveObj.isPenaltyLive === 'boolean') state.isPenaltyLive = liveObj.isPenaltyLive;
-            if (liveObj.currentChampionshipRound) state.currentChampionshipRound = Number(liveObj.currentChampionshipRound) || state.currentChampionshipRound;
-            if (liveObj.pointsRoundNumber) state.pointsRoundNumber = Number(liveObj.pointsRoundNumber) || state.pointsRoundNumber;
+        /* مسار الفتح السريع المباشر */
+        function applyFastOpenSnapshot(snapVal) {
+            if (!snapVal || typeof snapVal !== 'object') return;
+            if (typeof snapVal.pointsOpen === 'boolean') {
+                state.isPointsLive = snapVal.pointsOpen;
+                state.pointsRoundOpen = snapVal.pointsOpen;
+            }
+            if (typeof snapVal.penaltyOpen === 'boolean') {
+                state.isPenaltyLive = snapVal.penaltyOpen;
+            }
+            if (snapVal.roundNum) {
+                state.currentChampionshipRound = Number(snapVal.roundNum) || state.currentChampionshipRound;
+                state.pointsRoundNumber = state.currentChampionshipRound;
+            }
             refreshActiveView();
+        }
+
+        function writeFastOpenDirect(msg = "") {
+            if (msg) showToast(msg);
+            refreshActiveView();
+            fastOpenRef.set({
+                pointsOpen: Boolean(state.isPointsLive || state.pointsRoundOpen),
+                penaltyOpen: Boolean(state.isPenaltyLive),
+                roundNum: Number(state.currentChampionshipRound || 1),
+                updatedAt: Date.now()
+            });
         }
 
         function applyCloudSnapshot(data) {
@@ -646,44 +664,17 @@
         }
 
         function initFirebaseRealtimeSync() {
-            fastLiveRef.on('value', (snap) => {
-                if (snap && snap.exists()) applyFastLiveData(snap.val());
+            fastOpenRef.on('value', (snap) => {
+                if (snap && snap.exists()) applyFastOpenSnapshot(snap.val());
             });
             pointsRef.on('value', (snapshot) => {
                 if (snapshot && snapshot.exists()) applyCloudSnapshot(snapshot.val());
             });
         }
 
-        function pushFastLiveFlag(msg = "") {
-            if (msg) showToast(msg);
-            refreshActiveView();
-            fastLiveRef.set({
-                isPointsLive: Boolean(state.isPointsLive),
-                pointsRoundOpen: Boolean(state.pointsRoundOpen),
-                isPenaltyLive: Boolean(state.isPenaltyLive),
-                currentChampionshipRound: Number(state.currentChampionshipRound || 1),
-                pointsRoundNumber: Number(state.pointsRoundNumber || 1),
-                ts: Date.now()
-            });
-            pointsRef.update({
-                isPointsLive: Boolean(state.isPointsLive),
-                pointsRoundOpen: Boolean(state.pointsRoundOpen),
-                isPenaltyLive: Boolean(state.isPenaltyLive),
-                currentChampionshipRound: Number(state.currentChampionshipRound || 1),
-                pointsRoundNumber: Number(state.pointsRoundNumber || 1)
-            });
-        }
-
         function pushStateToCloud(successMsg = "") {
             if (successMsg) showToast(successMsg);
-            fastLiveRef.set({
-                isPointsLive: Boolean(state.isPointsLive),
-                pointsRoundOpen: Boolean(state.pointsRoundOpen),
-                isPenaltyLive: Boolean(state.isPenaltyLive),
-                currentChampionshipRound: Number(state.currentChampionshipRound || 1),
-                pointsRoundNumber: Number(state.pointsRoundNumber || 1),
-                ts: Date.now()
-            });
+            writeFastOpenDirect();
             const payload = {
                 customMasterQuestionBank: masterQuestionBank,
                 isPointsLive: Boolean(state.isPointsLive),
@@ -938,7 +929,7 @@
 
         function togglePenaltyLiveStatus() {
             state.isPenaltyLive = !state.isPenaltyLive;
-            pushFastLiveFlag(state.isPenaltyLive ? "🟢 تم فتح الجولة (ركلات الترجيح مفتوحة للطلاب)!" : "🔴 تم إغلاق ركلات الترجيح!");
+            writeFastOpenDirect(state.isPenaltyLive ? "🟢 تم فتح الجولة (ركلات الترجيح مفتوحة للطلاب)!" : "🔴 تم إغلاق ركلات الترجيح!");
         }
 
         function onChangePenaltyTarget(val) {
@@ -1043,7 +1034,7 @@
             const nextOpen = !(state.isPointsLive || state.pointsRoundOpen);
             state.isPointsLive = nextOpen;
             state.pointsRoundOpen = nextOpen;
-            pushFastLiveFlag(nextOpen ? "🟢 تم فتح الجولة (بطولة جمع النقاط مفتوحة للطلاب)!" : "🔴 تم إغلاق بطولة جمع النقاط!");
+            writeFastOpenDirect(nextOpen ? "🟢 تم فتح الجولة (بطولة جمع النقاط مفتوحة للطلاب)!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
         function onChangeHijriDateDropdown(roundIdx, hijriStr) {
@@ -1947,6 +1938,11 @@
 
         function openPointsRoundWithQuestion() {
             ensurePointsDefaults();
+            state.pointsRoundOpen = true;
+            state.isPointsLive = true;
+            state.pointsRoundNumber = state.currentChampionshipRound;
+            writeFastOpenDirect("🟢 تم فتح الجولة فوراً للطلاب!");
+
             const countWanted = getRoundQuestionsCount(state.currentChampionshipRound);
             state.questionsPerRoundCount = countWanted;
             state.pointsPerQuestion = derivePointsPerQuestionFromCount(countWanted);
@@ -1980,9 +1976,6 @@
 
             state.roundQuestionsList = pickedList;
             state.pointsQuestion = pickedList[0] || { text: "سؤال الجولة", options: ["صح", "خطأ"], correctIndex: 0 };
-            state.pointsRoundOpen = true;
-            state.isPointsLive = true;
-            state.pointsRoundNumber = state.currentChampionshipRound;
             state.roundStartTimestamp = Date.now();
             state.roundEndTimestamp = computeRoundEndTimestamp(state.roundDurationHours || 24);
             state.pointsAnsweredThisRound = {};
@@ -1994,6 +1987,7 @@
         function closePointsRound() {
             state.pointsRoundOpen = false;
             state.isPointsLive = false;
+            writeFastOpenDirect("🔒 تم إغلاق الجولة الحالية فوراً!");
             if (state.currentChampionshipRound < state.totalChampionshipRounds) state.currentChampionshipRound++;
             state.pointsRoundNumber = state.currentChampionshipRound;
             syncPointsRuleForActiveRound();
