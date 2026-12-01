@@ -191,7 +191,7 @@
     <div id="competitors-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-[#1b1035] border-2 border-amber-400 rounded-3xl max-w-4xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-white/15 pb-2">
-                <h3 class="text-base md:text-lg font-black text-amber-300">📊 ترتيب المتنافسين وجدول الجولات الهجرية</h3>
+                <h3 id="competitors-modal-title" class="text-base md:text-lg font-black text-amber-300">📊 ترتيب المتنافسين وجدول الجولات الهجرية</h3>
                 <button type="button" onclick="document.getElementById('competitors-modal').classList.add('hidden')" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer">إغلاق ✕</button>
             </div>
             <div id="competitors-modal-body" class="space-y-3 text-right"></div>
@@ -453,6 +453,7 @@
             studentColors: {},
             studentPoints: {},
             pointsAnsweredThisRound: {},
+            roundCompletedStudents: {},
             penaltyScoreA: 0,
             penaltyScoreB: 0,
             penaltyRound: 1,
@@ -497,10 +498,105 @@
             if (!state.roundAssignedQuestions || typeof state.roundAssignedQuestions !== 'object') {
                 state.roundAssignedQuestions = {};
             }
+            if (!state.pointsAnsweredThisRound || typeof state.pointsAnsweredThisRound !== 'object') {
+                state.pointsAnsweredThisRound = {};
+            }
+            if (!state.roundCompletedStudents || typeof state.roundCompletedStudents !== 'object') {
+                state.roundCompletedStudents = {};
+            }
             if (!state.roundStartTimeLabel) state.roundStartTimeLabel = "12:00 ص";
             if (!state.roundEndTimeLabel) state.roundEndTimeLabel = "11:59 م";
             if (!state.penaltyTargetGoals) state.penaltyTargetGoals = 5;
             syncPointsRuleForActiveRound();
+        }
+
+        function hasStudentSolvedRound(studentName, roundNum = state.currentChampionshipRound) {
+            if (!studentName) return false;
+            const rKey = String(roundNum || state.currentChampionshipRound || 1);
+            const roundMap = state.roundCompletedStudents && state.roundCompletedStudents[rKey];
+            if (roundMap && roundMap[studentName]) return true;
+            if (Number(roundNum) === Number(state.currentChampionshipRound) && state.pointsAnsweredThisRound && state.pointsAnsweredThisRound[studentName]) {
+                return true;
+            }
+            return false;
+        }
+
+        function markStudentSolvedRound(studentName, roundNum = state.currentChampionshipRound) {
+            if (!studentName) return;
+            const rKey = String(roundNum || state.currentChampionshipRound || 1);
+            if (!state.roundCompletedStudents || typeof state.roundCompletedStudents !== 'object') {
+                state.roundCompletedStudents = {};
+            }
+            if (!state.roundCompletedStudents[rKey] || typeof state.roundCompletedStudents[rKey] !== 'object') {
+                state.roundCompletedStudents[rKey] = {};
+            }
+            state.roundCompletedStudents[rKey][studentName] = true;
+            if (Number(roundNum) === Number(state.currentChampionshipRound)) {
+                state.pointsAnsweredThisRound[studentName] = true;
+            }
+        }
+
+        function parseTimeLabelToMinutes(labelStr) {
+            if (!labelStr || typeof labelStr !== 'string') return null;
+            const cleaned = labelStr.trim();
+            const match = cleaned.match(/^(\d{1,2}):(\d{2})\s*(ص|م|AM|PM)$/i);
+            if (!match) return null;
+            let hrs = parseInt(match[1], 10);
+            const mins = parseInt(match[2], 10);
+            const period = match[3];
+            if (period === 'ص' || /^AM$/i.test(period)) {
+                if (hrs === 12) hrs = 0;
+            } else {
+                if (hrs !== 12) hrs += 12;
+            }
+            return (hrs * 60) + mins;
+        }
+
+        function isCurrentTimeWithinRoundWindow() {
+            const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
+            if (!pointsOpenNow) return false;
+
+            const startMins = parseTimeLabelToMinutes(state.roundStartTimeLabel);
+            const endMins = parseTimeLabelToMinutes(state.roundEndTimeLabel);
+
+            if (startMins !== null && endMins !== null) {
+                const now = new Date();
+                const nowMins = (now.getHours() * 60) + now.getMinutes();
+                if (startMins <= endMins) {
+                    return nowMins >= startMins && nowMins <= endMins;
+                } else {
+                    return nowMins >= startMins || nowMins <= endMins;
+                }
+            }
+
+            if (state.roundStartTimestamp && state.roundEndTimestamp) {
+                const nowMs = Date.now();
+                return nowMs >= Number(state.roundStartTimestamp) && nowMs <= Number(state.roundEndTimestamp);
+            }
+
+            return true;
+        }
+
+        function getRankedCompetitorsWithTies() {
+            ensurePointsDefaults();
+            const sorted = [...studentsList]
+                .map(name => ({
+                    name,
+                    pts: Number(state.studentPoints[name] || 0),
+                    color: state.studentColors[name] || '#2563eb',
+                    solvedCurrent: hasStudentSolvedRound(name, state.currentChampionshipRound)
+                }))
+                .sort((a, b) => b.pts - a.pts);
+
+            let currentLevel = 0;
+            let prevPts = null;
+            return sorted.map((item, idx) => {
+                if (prevPts === null || Math.abs(item.pts - prevPts) > 0.0001) {
+                    currentLevel = idx + 1;
+                    prevPts = item.pts;
+                }
+                return { ...item, rank: currentLevel };
+            });
         }
 
         function showToast(msg) {
@@ -659,6 +755,7 @@
             state.studentColors = data.studentColors || {};
             state.studentPoints = data.studentPoints || {};
             state.pointsAnsweredThisRound = data.pointsAnsweredThisRound || {};
+            state.roundCompletedStudents = data.roundCompletedStudents || {};
             ensurePointsDefaults();
             refreshActiveView();
         }
@@ -704,6 +801,7 @@
                 studentColors: state.studentColors,
                 studentPoints: state.studentPoints,
                 pointsAnsweredThisRound: state.pointsAnsweredThisRound,
+                roundCompletedStudents: state.roundCompletedStudents,
                 penaltyScoreA: state.penaltyScoreA,
                 penaltyScoreB: state.penaltyScoreB,
                 penaltyRound: state.penaltyRound,
@@ -1105,7 +1203,7 @@
             `;
         }
 
-        function buildPointsRoundsScheduleHTML(isTeacherEditable = false) {
+        function buildPointsRoundsScheduleHTML(isTeacherEditable = false, isStudentView = false) {
             ensurePointsDefaults();
             const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
             const startLbl = state.roundStartTimeLabel || "12:00 ص";
@@ -1119,6 +1217,7 @@
                 const ptsEach = derivePointsPerQuestionFromCount(qInRound);
                 const isCurrent = (Number(state.currentChampionshipRound) === rNum);
                 const assignedCount = (state.roundAssignedQuestions[rNum] && Array.isArray(state.roundAssignedQuestions[rNum])) ? state.roundAssignedQuestions[rNum].length : 0;
+                const studentSolvedThisRound = myStudentName ? hasStudentSolvedRound(myStudentName, rNum) : false;
 
                 const dateControl = isTeacherEditable
                     ? buildHijriDateSelectorHTML(r, hDate)
@@ -1134,14 +1233,23 @@
                        </select>`
                     : `<span class="text-[10px] font-bold text-emerald-300">${qInRound === 1 ? 'سؤال واحد (3 ن)' : qInRound === 2 ? 'سؤالان (1.5 ن لكل سؤال)' : `${qInRound} أسئلة (${ptsEach} ن)`}</span>`;
 
+                const badgesHtml = isStudentView
+                    ? `
+                        ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-black">الجارية</span>' : ''}
+                        ${myStudentName ? `<span class="text-[10px] ${studentSolvedThisRound ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-200'} px-2 py-0.5 rounded font-black">${studentSolvedThisRound ? '✓ تم الحل' : 'متاحة بوقتها'}</span>` : ''}
+                      `
+                    : `
+                        <span class="bg-purple-900/80 text-purple-200 px-2 py-0.5 rounded text-[10px] font-bold">أسئلة مسندة: ${assignedCount}</span>
+                        ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-black">الجارية</span>' : ''}
+                      `;
+
                 rows += `
                     <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isCurrent ? 'bg-emerald-950/60 border-emerald-400' : 'bg-slate-950/85 border-white/15'} text-xs flex-wrap">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="bg-amber-500 text-slate-950 font-black px-2.5 py-0.5 rounded text-[11px]">الجولة ${rNum} من ${count}</span>
                             <span class="font-bold text-white">تبدأ: <strong class="text-amber-300">${hDate} هـ (${startLbl})</strong></span>
                             <span class="text-sky-300 font-bold">• تنتهي: <strong class="text-emerald-300">${hDate} هـ (${endLbl})</strong></span>
-                            <span class="bg-purple-900/80 text-purple-200 px-2 py-0.5 rounded text-[10px] font-bold">أسئلة مسندة: ${assignedCount}</span>
-                            ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-black">الجارية</span>' : ''}
+                            ${badgesHtml}
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">${dateControl}${qControl}</div>
                     </div>
@@ -1347,7 +1455,7 @@
                             <div class="text-[10px] text-purple-200 font-bold px-1">الأول: <span class="text-amber-300">${first.name}</span> (${first.pts} ن)</div>
                         </div>
                     </div>
-                    ${buildPointsRoundsScheduleHTML(true)}
+                    ${buildPointsRoundsScheduleHTML(true, false)}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <button type="button" onclick="saveRoundsToolsAndBroadcast()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow border border-emerald-200 cursor-pointer">
                             💾 حفظ وتعميم الجولات
@@ -1511,25 +1619,43 @@
             showToast(`❓ تم تحديد (${chosenQ}) ${chosenQ === 1 ? 'سؤال ← 3 نقاط' : chosenQ === 2 ? 'سؤالان ← 1.5 نقطة' : 'أسئلة'}.`);
         }
 
-        function openCompetitorsModal() {
+        function openCompetitorsModal(isStudentView = false) {
             ensurePointsDefaults();
-            const ranked = [...studentsList]
-                .map(name => ({ name, pts: Number(state.studentPoints[name] || 0), color: state.studentColors[name] || '#2563eb' }))
-                .sort((a, b) => b.pts - a.pts);
+            const rankedWithTies = getRankedCompetitorsWithTies();
+            const titleEl = document.getElementById('competitors-modal-title');
+            if (titleEl) {
+                titleEl.innerText = isStudentView
+                    ? `🏆 المتنافسون — الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) وحالة الحل`
+                    : "📊 ترتيب المتنافسين وجدول الجولات الهجرية";
+            }
 
-            const rowsHtml = ranked.map((item, idx) => `
-                <div class="p-2.5 rounded-xl border border-white/15 bg-slate-900/90 flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-2 truncate">
-                        <span class="w-6 h-6 rounded-full bg-slate-950 border border-white/25 flex items-center justify-center font-black text-[11px] text-amber-300">${idx+1}</span>
-                        <span class="w-4 h-4 rounded-full border border-white" style="background:${item.color}"></span>
-                        <span class="font-black text-white truncate">${item.name}</span>
+            const rowsHtml = rankedWithTies.map((item) => {
+                const isMe = isStudentView && myStudentName && item.name === myStudentName;
+                const rowStyle = isMe
+                    ? `border-color:#facc15; background-color:rgba(250, 204, 21, 0.16);`
+                    : `border-color:${item.color}66; background-color:rgba(15, 23, 42, 0.92);`;
+
+                const statusBadge = isStudentView
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${item.solvedCurrent ? 'bg-emerald-600 text-white' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'}">${item.solvedCurrent ? '✓ تم الحل' : 'لم يحل بعد'}</span>`
+                    : '';
+
+                return `
+                    <div class="p-2.5 rounded-xl border-2 flex items-center justify-between gap-2 text-xs flex-wrap" style="${rowStyle}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center font-black text-[11px] border ${isMe ? 'bg-amber-400 text-slate-950 border-amber-200' : 'bg-slate-950 text-amber-300 border-white/25'}">${item.rank}</span>
+                            <span class="w-4 h-4 rounded-full border border-white shrink-0" style="background:${item.color}"></span>
+                            <span class="font-black ${isMe ? 'text-amber-300' : 'text-white'} truncate">${item.name}${isMe ? ' (أنت)' : ''}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${statusBadge}
+                            <span class="font-black text-amber-300">${item.pts} نقطة</span>
+                        </div>
                     </div>
-                    <span class="font-black text-amber-300">${item.pts} نقطة</span>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             document.getElementById('competitors-modal-body').innerHTML = `
-                ${buildPointsRoundsScheduleHTML(false)}
+                ${buildPointsRoundsScheduleHTML(false, isStudentView)}
                 <div class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">${rowsHtml}</div>
             `;
             document.getElementById('competitors-modal').classList.remove('hidden');
@@ -1708,11 +1834,9 @@
 
         function getPointsLeaderGapInfo() {
             ensurePointsDefaults();
-            const ranked = [...studentsList]
-                .map(name => ({ name, pts: Number(state.studentPoints[name] || 0), color: state.studentColors[name] || '#2563eb' }))
-                .sort((a, b) => b.pts - a.pts);
-            const first = ranked[0] || { name: '-', pts: 0 };
-            const second = ranked[1] || { name: '-', pts: 0 };
+            const ranked = getRankedCompetitorsWithTies();
+            const first = ranked[0] || { name: '-', pts: 0, rank: 1 };
+            const second = ranked[1] || { name: '-', pts: 0, rank: 1 };
             const gap = Number((first.pts - second.pts).toFixed(1));
             return { ranked, first, second, gap, achievedSixGap: (first.pts > 0 && gap >= 6) };
         }
@@ -1737,26 +1861,37 @@
             return `<div class="flex items-center gap-1.5 overflow-x-auto py-1 px-1.5 bg-slate-950/80 rounded-xl border border-white/10">${stepsHtml}</div>`;
         }
 
-        function buildPointsMatrixAndLeaderboardHTML(isTeacherView = false) {
+        function buildPointsMatrixAndLeaderboardHTML(isTeacherView = false, isStudentView = false) {
             ensurePointsDefaults();
-            const { ranked, first, second, gap, achievedSixGap } = getPointsLeaderGapInfo();
+            const rankedWithTies = getRankedCompetitorsWithTies();
+            const { first, second, gap, achievedSixGap } = getPointsLeaderGapInfo();
             const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
             const activePtsEach = derivePointsPerQuestionFromCount(activeQCount);
 
-            const topBoardHtml = ranked.slice(0, 6).map((item, idx) => `
-                <div class="bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-2 truncate">
-                        <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center text-[10px]">${idx+1}</span>
-                        <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${item.color}"></span>
-                        <span class="font-bold text-white truncate">${item.name}</span>
-                    </div>
-                    <span class="font-black text-amber-300">${item.pts} ن</span>
-                </div>
-            `).join('');
+            const topBoardHtml = rankedWithTies.slice(0, 6).map((item) => {
+                const isMe = isStudentView && myStudentName && item.name === myStudentName;
+                const cardStyle = isMe
+                    ? `border-color:#facc15; background-color:rgba(250, 204, 21, 0.16);`
+                    : `border-color:${item.color}66; background-color:rgba(2, 6, 23, 0.92);`;
 
-            const rowsHtml = studentsList.map((s, idx) => {
-                const sColor = state.studentColors[s] || '#2563eb';
-                const sPts = Number(state.studentPoints[s] || 0);
+                return `
+                    <div class="border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs" style="${cardStyle}">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="w-5 h-5 rounded-full font-black flex items-center justify-center text-[10px] ${isMe ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-amber-300 border border-white/20'}">${item.rank}</span>
+                            <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${item.color}"></span>
+                            <span class="font-bold ${isMe ? 'text-amber-300 font-black' : 'text-white'} truncate">${item.name}${isMe ? ' (أنت)' : ''}</span>
+                        </div>
+                        <span class="font-black text-amber-300">${item.pts} ن</span>
+                    </div>
+                `;
+            }).join('');
+
+            const rowsHtml = rankedWithTies.map((item) => {
+                const s = item.name;
+                const sColor = item.color;
+                const sPts = item.pts;
+                const isMe = isStudentView && myStudentName && s === myStudentName;
+
                 const teacherActions = isTeacherView ? `
                     <div class="flex items-center gap-1 shrink-0">
                         <button type="button" onclick="adjustStudentPoints('${s}', 3)" class="bg-emerald-600 text-white font-black px-2 py-1 rounded-lg text-[11px] cursor-pointer">+3</button>
@@ -1765,15 +1900,24 @@
                     </div>
                 ` : '';
 
+                const studentSolvedBadge = isStudentView
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${item.solvedCurrent ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 border border-white/15'}">${item.solvedCurrent ? '✓ تم الحل' : 'لم يحل بعد'}</span>`
+                    : '';
+
+                const rowBoxStyle = isMe
+                    ? `border-color:#facc15; background-color:rgba(250, 204, 21, 0.14);`
+                    : `border-color:${sColor}66; background-color:rgba(15, 23, 42, 0.92);`;
+
                 return `
-                    <div class="bg-slate-900/90 border border-white/15 rounded-xl p-2 space-y-1.5 text-right">
+                    <div class="border-2 rounded-xl p-2 space-y-1.5 text-right" style="${rowBoxStyle}">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-[11px] text-slate-400 font-bold w-5">${idx+1}</span>
+                                <span class="text-[11px] font-black w-5 text-center ${isMe ? 'text-amber-300' : 'text-amber-200'}">${item.rank}</span>
                                 <span class="w-4 h-4 rounded-full border border-white shrink-0" style="background:${sColor}"></span>
-                                <span class="text-xs font-black text-white truncate">${s}</span>
+                                <span class="text-xs font-black ${isMe ? 'text-amber-300' : 'text-white'} truncate">${s}${isMe ? ' (أنت)' : ''}</span>
                             </div>
                             <div class="flex items-center gap-2">
+                                ${studentSolvedBadge}
                                 <span class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black px-2.5 py-0.5 rounded-full text-xs">${sPts} نقطة</span>
                                 ${teacherActions}
                             </div>
@@ -1783,12 +1927,20 @@
                 `;
             }).join('');
 
+            const topSummaryBar = isStudentView ? `
+                <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center text-xs font-bold text-emerald-300">
+                    جدول ترتيب البطولة والمتنافسين • عدد الجولات: <span class="text-sky-300 font-black">${state.totalChampionshipRounds}</span> • نقاط الجولة: <span class="text-amber-300 font-black">${activePtsEach} ن/سؤال</span>
+                </div>
+            ` : `
+                <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center text-xs font-bold text-emerald-300">
+                    الأول: <span class="text-amber-300 font-black">${first.name} (${first.pts} ن)</span> • الفارق عن الثاني (${second.name}: ${second.pts}): <span class="text-amber-300 font-black">${gap}</span> ${achievedSixGap ? '🏆' : ''} • عدد الجولات: <span class="text-sky-300 font-black">${state.totalChampionshipRounds}</span> • نقاط البطولة: <span class="text-sky-300 font-black">${state.pointsTarget}</span> (${activePtsEach} ن/سؤال)
+                </div>
+            `;
+
             return `
                 <div class="space-y-3">
-                    <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center text-xs font-bold text-emerald-300">
-                        الأول: <span class="text-amber-300 font-black">${first.name} (${first.pts} ن)</span> • الفارق عن الثاني (${second.name}: ${second.pts}): <span class="text-amber-300 font-black">${gap}</span> ${achievedSixGap ? '🏆' : ''} • عدد الجولات: <span class="text-sky-300 font-black">${state.totalChampionshipRounds}</span> • نقاط البطولة: <span class="text-sky-300 font-black">${state.pointsTarget}</span> (${activePtsEach} ن/سؤال)
-                    </div>
-                    ${buildPointsRoundsScheduleHTML(false)}
+                    ${topSummaryBar}
+                    ${buildPointsRoundsScheduleHTML(false, isStudentView)}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">${topBoardHtml}</div>
                     <div class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">${rowsHtml}</div>
                 </div>
@@ -1887,7 +2039,7 @@
                         </div>
                     </div>
 
-                    ${buildPointsMatrixAndLeaderboardHTML(true)}
+                    ${buildPointsMatrixAndLeaderboardHTML(true, false)}
                 </div>
             `;
             startRoundCountdownTicker();
@@ -1906,14 +2058,14 @@
         function adjustStudentPoints(studentName, delta) {
             ensurePointsDefaults();
             state.studentPoints[studentName] = Math.max(0, Number(((Number(state.studentPoints[studentName] || 0)) + delta).toFixed(1)));
-            state.pointsAnsweredThisRound[studentName] = true;
+            markStudentSolvedRound(studentName, state.currentChampionshipRound);
             renderPointsTeacherMode();
             pushStateToCloud(`⭐ تم منح (${studentName}) +${delta} نقاط!`);
         }
 
         function adjustStudentPointsNoDeduct(studentName) {
             ensurePointsDefaults();
-            state.pointsAnsweredThisRound[studentName] = false;
+            markStudentSolvedRound(studentName, state.currentChampionshipRound);
             renderPointsTeacherMode();
             pushStateToCloud(`ℹ️ بقيت نقاط (${studentName}) كما هي.`);
         }
@@ -1979,6 +2131,10 @@
             state.roundStartTimestamp = Date.now();
             state.roundEndTimestamp = computeRoundEndTimestamp(state.roundDurationHours || 24);
             state.pointsAnsweredThisRound = {};
+            const rKey = String(state.currentChampionshipRound || 1);
+            if (state.roundCompletedStudents && state.roundCompletedStudents[rKey]) {
+                state.roundCompletedStudents[rKey] = {};
+            }
             studentDraftAnswers = {};
             renderPointsTeacherMode();
             pushStateToCloud(`🟢 تم فتح الجولة وإرسال (${pickedList.length}) أسئلة للطلاب!`);
@@ -1999,6 +2155,7 @@
             ensurePointsDefaults();
             studentsList.forEach(s => { state.studentPoints[s] = 0; });
             state.pointsAnsweredThisRound = {};
+            state.roundCompletedStudents = {};
             state.pointsRoundOpen = false;
             state.isPointsLive = false;
             state.currentChampionshipRound = 1;
@@ -2020,12 +2177,13 @@
 
             const myColor = state.studentColors[myStudentName] || '#2563eb';
             const myPts = Number(state.studentPoints[myStudentName] || 0);
-            const alreadyAnswered = !!state.pointsAnsweredThisRound[myStudentName];
+            const alreadyAnswered = hasStudentSolvedRound(myStudentName, state.currentChampionshipRound);
             const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
             const activePtsEach = derivePointsPerQuestionFromCount(activeQCount);
             const activeHijri = state.hijriRoundDates[state.currentChampionshipRound - 1] || `${state.currentChampionshipRound}/7`;
             const startLbl = state.roundStartTimeLabel || "12:00 ص";
             const endLbl = state.roundEndTimeLabel || "11:59 م";
+            const inScheduledTime = isCurrentTimeWithinRoundWindow();
 
             document.getElementById('left-wing-team').innerHTML = `
                 <div class="p-3 rounded-2xl border-2 text-center space-y-1.5" style="background:${myColor}33; border-color:${myColor}">
@@ -2035,14 +2193,15 @@
                     <p class="text-[11px] text-emerald-200 font-bold">الجولة ${state.currentChampionshipRound} من ${state.totalChampionshipRounds}</p>
                 </div>
             `;
-            const { first, gap } = getPointsLeaderGapInfo();
+
             document.getElementById('right-wing-team').innerHTML = `
-                <div class="p-3 rounded-2xl border-2 border-amber-400/50 bg-black/40 text-center space-y-1">
-                    <p class="text-xs font-black text-amber-300">المتصدر</p>
-                    <p class="text-sm font-black text-white">${first.name}</p>
-                    <p class="text-xl font-black text-emerald-300">${first.pts} نقطة</p>
-                    <p class="text-[11px] text-purple-200">الفارق: ${gap}</p>
-                    <p class="text-[10px] text-sky-300 font-bold">إجمالي الجولات: ${state.totalChampionshipRounds}</p>
+                <div class="p-3 rounded-2xl border-2 border-amber-400/60 bg-black/45 text-center space-y-2.5">
+                    <p class="text-xs font-black text-amber-300">👥 المتنافسون وحالة الحل</p>
+                    <p class="text-xs font-bold text-emerald-300">الجولة ${state.currentChampionshipRound} من ${state.totalChampionshipRounds}</p>
+                    <button type="button" onclick="openCompetitorsModal(true)" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs shadow border border-amber-100 cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>👥 المتنافسون</span>
+                    </button>
+                    <p class="text-[11px] text-purple-200">عرض الترتيب ومن أحل ومن لم يحل في هذه الجولة</p>
                 </div>
             `;
 
@@ -2051,7 +2210,7 @@
                 const pickedDraft = studentDraftAnswers[qIdx];
                 const optsHtml = (qItem && Array.isArray(qItem.options))
                     ? qItem.options.map((opt, oIdx) => {
-                        const disabledAttr = (!pointsOpenNow || alreadyAnswered) ? 'disabled' : '';
+                        const disabledAttr = (!pointsOpenNow || !inScheduledTime || alreadyAnswered) ? 'disabled' : '';
                         const chosenMark = (pickedDraft && pickedDraft.chosenIdx === oIdx) ? 'ring-4 ring-emerald-400 bg-emerald-100' : '';
                         return `<button type="button" ${disabledAttr} onclick="submitStudentMultiPointsAnswer(${qIdx}, ${oIdx})" class="corner-btn ${chosenMark} rounded-xl text-sm font-black shadow-lg disabled:opacity-50">${opt}</button>`;
                     }).join('')
@@ -2064,6 +2223,23 @@
                 `;
             }).join('');
 
+            const questionsSectionHtml = inScheduledTime ? `
+                <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-amber-400 text-center space-y-3">
+                    <div class="flex flex-wrap justify-center gap-1.5">
+                        <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) • ${activePtsEach} ن/سؤال</span>
+                        <span class="inline-block bg-emerald-700 text-white text-xs font-black px-3 py-0.5 rounded-full">تبدأ: ${activeHijri} هـ (${startLbl})</span>
+                        <span class="inline-block bg-rose-700 text-white text-xs font-black px-3 py-0.5 rounded-full">تنتهي: ${activeHijri} هـ (${endLbl})</span>
+                    </div>
+                    <div class="space-y-2.5 text-right">${questionsCardsHtml}</div>
+                    ${alreadyAnswered ? '<p class="text-xs font-black text-emerald-700">✅ تم تسجيل إجابتك في هذه الجولة.</p>' : ''}
+                </div>
+            ` : `
+                <div class="bg-black/60 border-2 border-amber-400/50 rounded-2xl p-4 text-center space-y-1.5">
+                    <p class="text-sm font-black text-amber-300">🔒 أسئلة الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) مخفية لحين حلول موعدها</p>
+                    <p class="text-xs text-emerald-300 font-bold">التاريخ: ${activeHijri} هـ • البداية: ${startLbl} ← النهاية: ${endLbl}</p>
+                </div>
+            `;
+
             const box = document.getElementById('app-center');
             box.style.backgroundColor = myColor + '22';
             box.style.borderColor = myColor;
@@ -2071,9 +2247,9 @@
                 <div class="space-y-3 text-white text-right">
                     <div class="border-2 py-2 px-3 rounded-xl text-xs md:text-sm font-black flex justify-between items-center shadow flex-wrap gap-2" style="background-color:${myColor}; border-color:#fff;">
                         <span>⭐ البطل: <span class="text-amber-200 underline">${myStudentName}</span> | نقاطك: <span class="text-yellow-200">${myPts}</span></span>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="bg-slate-950/85 text-amber-300 text-xs px-2.5 py-1 rounded-lg font-black">الجولة ${state.currentChampionshipRound} / ${state.totalChampionshipRounds}</span>
-                            <button type="button" onclick="openCompetitorsModal()" class="bg-indigo-700 text-xs px-2.5 py-1 rounded-lg text-white font-black cursor-pointer">🏆 متابعة الفرق</button>
+                            <button type="button" onclick="openCompetitorsModal(true)" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs px-2.5 py-1 rounded-lg font-black cursor-pointer">👥 المتنافسون</button>
                             <button type="button" onclick="openStudentLoginModal()" class="bg-slate-900/80 text-xs px-2.5 py-1 rounded-lg text-amber-200 font-bold cursor-pointer">تعديل</button>
                         </div>
                     </div>
@@ -2084,30 +2260,15 @@
                         <span class="text-sky-300">🔴 النهاية: <strong>${activeHijri} هـ (${endLbl})</strong></span>
                     </div>
 
-                    ${pointsOpenNow ? `
-                        <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-amber-400 text-center space-y-3">
-                            <div class="flex flex-wrap justify-center gap-1.5">
-                                <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) • ${activePtsEach} ن/سؤال</span>
-                                <span class="inline-block bg-emerald-700 text-white text-xs font-black px-3 py-0.5 rounded-full">تبدأ: ${activeHijri} هـ (${startLbl})</span>
-                                <span class="inline-block bg-rose-700 text-white text-xs font-black px-3 py-0.5 rounded-full">تنتهي: ${activeHijri} هـ (${endLbl})</span>
-                            </div>
-                            <div class="space-y-2.5 text-right">${questionsCardsHtml}</div>
-                            ${alreadyAnswered ? '<p class="text-xs font-black text-emerald-700">✅ تم تسجيل إجابتك في هذه الجولة.</p>' : ''}
-                        </div>
-                    ` : `
-                        <div class="bg-black/55 border-2 border-amber-400/40 rounded-2xl p-4 text-center space-y-1">
-                            <p class="text-sm font-black text-amber-300">⏳ الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) مغلقة حالياً...</p>
-                            <p class="text-xs text-emerald-300 font-bold">موعد الجولة (${activeHijri} هـ): البداية ${startLbl} ← النهاية ${endLbl}</p>
-                        </div>
-                    `}
-                    ${buildPointsMatrixAndLeaderboardHTML(false)}
+                    ${questionsSectionHtml}
+                    ${buildPointsMatrixAndLeaderboardHTML(false, true)}
                     <div class="text-center"><button type="button" onclick="renderHome()" class="text-xs text-purple-300 underline pt-1 cursor-pointer">العودة للشاشة الرئيسية</button></div>
                 </div>
             `;
         }
 
         function submitStudentMultiPointsAnswer(qIdx, chosenIdx) {
-            if ((!state.isPointsLive && !state.pointsRoundOpen) || state.pointsAnsweredThisRound[myStudentName]) return;
+            if ((!state.isPointsLive && !state.pointsRoundOpen) || !isCurrentTimeWithinRoundWindow() || hasStudentSolvedRound(myStudentName, state.currentChampionshipRound)) return;
             ensurePointsDefaults();
             const qList = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : [state.pointsQuestion];
             const targetQ = qList[qIdx];
@@ -2125,7 +2286,7 @@
                 }
                 const earned = Number((correctTotal * ptsEach).toFixed(1));
                 state.studentPoints[myStudentName] = Number((Number(state.studentPoints[myStudentName] || 0) + earned).toFixed(1));
-                state.pointsAnsweredThisRound[myStudentName] = true;
+                markStudentSolvedRound(myStudentName, state.currentChampionshipRound);
                 studentDraftAnswers = {};
                 if (earned > 0) {
                     alert(`🎉 أحسنت يا (${myStudentName})! حصلت على (+${earned} نقطة).`);
