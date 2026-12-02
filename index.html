@@ -48,6 +48,14 @@
             z-index: 99999;
             border: 2px solid #a7f3d0;
         }
+        .stadium-3d { background: radial-gradient(circle at 50% 30%, #064e3b 0%, #022c22 45%, #030712 100%); perspective: 1000px; }
+        .crowd-section { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border-bottom: 4px solid #059669; }
+        .goal-3d { border: 10px solid #ffffff; border-bottom: none; box-shadow: 0 20px 45px rgba(0,0,0,0.8), inset 0 0 25px rgba(255,255,255,0.28); background: rgba(5, 150, 105, 0.16); }
+        .net-mesh { background-image: radial-gradient(rgba(255,255,255,0.3) 1.5px, transparent 1.5px); background-size: 16px 16px; }
+        @keyframes wave { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+        .flag-anim { animation: wave 1.2s infinite ease-in-out; }
+        @keyframes bounce-ball { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.92); } }
+        .ball-pulse { animation: bounce-ball 0.8s infinite; }
     </style>
 </head>
 <body class="purple-backdrop flex flex-col justify-start items-center p-2 md:p-3 gap-2">
@@ -187,11 +195,11 @@
         </div>
     </div>
 
-    <!-- نافذة متابعة المتنافسين -->
+    <!-- نافذة متابعة المتنافسين (تظهر بنفس المسطرة والكرة الملونة للمعلم والطالب) -->
     <div id="competitors-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#1b1035] border-2 border-amber-400 rounded-3xl max-w-4xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b border-white/15 pb-2">
-                <h3 id="competitors-modal-title" class="text-base md:text-lg font-black text-amber-300">📊 ترتيب المتنافسين وجدول الجولات الهجرية</h3>
+        <div class="bg-[#1b1035] border-2 border-amber-400 rounded-3xl max-w-4xl w-full p-5 text-center space-y-3 shadow-2xl text-white max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-white/15 pb-2 flex-wrap gap-2">
+                <h3 id="competitors-modal-title" class="text-base md:text-lg font-black text-amber-300">📊 ترتيب المتنافسين ومساطر النقاط</h3>
                 <button type="button" onclick="document.getElementById('competitors-modal').classList.add('hidden')" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3.5 py-1.5 rounded-xl text-xs cursor-pointer">إغلاق ✕</button>
             </div>
             <div id="competitors-modal-body" class="space-y-3 text-right"></div>
@@ -262,6 +270,14 @@
             { name: "زيتوني", hex: "#65a30d" },
             { name: "مرجاني", hex: "#f43f5e" },
             { name: "خزامي", hex: "#a855f7" }
+        ];
+
+        const penaltyTeamPresets = [
+            { id: "red", name: "الفريق الأحمر", hex: "#dc2626", bgClass: "bg-red-600", borderClass: "border-red-400" },
+            { id: "blue", name: "الفريق الأزرق", hex: "#2563eb", bgClass: "bg-blue-600", borderClass: "border-blue-400" },
+            { id: "green", name: "الفريق الأخضر", hex: "#16a34a", bgClass: "bg-emerald-600", borderClass: "border-emerald-400" },
+            { id: "yellow", name: "الفريق الأصفر", hex: "#eab308", bgClass: "bg-amber-400", borderClass: "border-amber-300" },
+            { id: "purple", name: "الفريق البنفسجي", hex: "#7c3aed", bgClass: "bg-purple-600", borderClass: "border-purple-400" }
         ];
 
         const hijriMonths = [
@@ -346,7 +362,7 @@
 
             { subject: "لغتي", unit: "الوحدة الرابعة", text: "مرادف كلمة (مَحَبَّةٌ) هو:", options: ["مَوَدَّةٌ وَإِخَاءٌ", "كَرَاهِيَةٌ", "بُغْضٌ", "جَفَاءٌ"], correctIndex: 0 },
             { subject: "لغتي", unit: "الوحدة الرابعة", text: "ضد كلمة (الْقَرِيبُ) هو:", options: ["الْبَعِيدُ", "الْمُجَاوِرُ", "الدَّانِي", "الْقُرْبُ"], correctIndex: 0 },
-            { subject: "لغتي", unit: "الوحدة الرابعة", text: "مرادف كلمة (الْجَارُ) هو:", options: ["الْمُجَاوِرُ فِي السَّكَنِ", "الْمُسَافِرُ", "الْغَرِيبُ", "الْعَدُوُّ"], correctIndex: 0 },
+            { subject: "لغتي", unit: "الوحدة الرابعة", text: "مرادف كلمة (الْجَارُ) هو:", options: ["الْمُجَاوِرُ فِي السَّكَنِ", "الْمُسَافِرُ", "الغَرِيبُ", "الْعَدُوُّ"], correctIndex: 0 },
             { subject: "لغتي", unit: "الوحدة الرابعة", text: "من حقوق الجار الإحسان إليه وكف الأذى عنه.", options: ["صح", "خطأ"], correctIndex: 0 },
             { subject: "لغتي", unit: "الوحدة الرابعة", text: "جمع كلمة (جَارٌ) هو:", options: ["جِيرَانٌ", "جَارَاتٌ", "أَجْوَارٌ", "مُجَاوِرُونَ"], correctIndex: 0 },
             { subject: "لغتي", unit: "الوحدة الرابعة", text: "مفرد كلمة (النَّاسُ) لغوياً في سياق المفرد الجمعي هو:", options: ["إِنْسَانٌ / امْرُؤٌ", "نَاسَةٌ", "مُنَاسَبَةٌ", "تَأْنِيسٌ"], correctIndex: 0 },
@@ -400,7 +416,7 @@
             for (let m = 0; m < hijriMonths.length; m++) {
                 const monthName = hijriMonths[m];
                 const monthNum = m + 1;
-                for (let d = 1; d <= 29; d++) {
+                for (let d = 1; d <= 30; d++) {
                     list.push(`${d}/${monthNum} (${monthName})`);
                 }
             }
@@ -458,6 +474,17 @@
             penaltyScoreB: 0,
             penaltyRound: 1,
             penaltyTargetGoals: 5,
+            penaltyTeamAName: "الفريق الأحمر",
+            penaltyTeamAColor: "#dc2626",
+            penaltyTeamBName: "الفريق الأزرق",
+            penaltyTeamBColor: "#2563eb",
+            penaltyTeamAPlayers: [],
+            penaltyTeamBPlayers: [],
+            penaltyCurrentShooter: "",
+            penaltyCurrentShooterTeam: "A",
+            penaltyTurnIndexA: 0,
+            penaltyTurnIndexB: 0,
+            penaltyLastOutcome: "",
             penaltyCurrentQuestion: null
         };
 
@@ -507,6 +534,13 @@
             if (!state.roundStartTimeLabel) state.roundStartTimeLabel = "12:00 ص";
             if (!state.roundEndTimeLabel) state.roundEndTimeLabel = "11:59 م";
             if (!state.penaltyTargetGoals) state.penaltyTargetGoals = 5;
+            if (!state.penaltyTeamAName) state.penaltyTeamAName = "الفريق الأحمر";
+            if (!state.penaltyTeamAColor) state.penaltyTeamAColor = "#dc2626";
+            if (!state.penaltyTeamBName) state.penaltyTeamBName = "الفريق الأزرق";
+            if (!state.penaltyTeamBColor) state.penaltyTeamBColor = "#2563eb";
+            if (!Array.isArray(state.penaltyTeamAPlayers)) state.penaltyTeamAPlayers = [];
+            if (!Array.isArray(state.penaltyTeamBPlayers)) state.penaltyTeamBPlayers = [];
+            if (!state.penaltyCurrentShooterTeam) state.penaltyCurrentShooterTeam = "A";
             syncPointsRuleForActiveRound();
         }
 
@@ -552,9 +586,55 @@
             return (hrs * 60) + mins;
         }
 
+        function getTodayHijriDayMonth() {
+            try {
+                const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' });
+                const parts = fmt.formatToParts(new Date());
+                const dayPart = parts.find(p => p.type === 'day');
+                const monthPart = parts.find(p => p.type === 'month');
+                if (dayPart && monthPart) {
+                    return { day: parseInt(dayPart.value, 10), month: parseInt(monthPart.value, 10) };
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function parseHijriDayMonthFromLabel(hijriLabel) {
+            if (!hijriLabel || typeof hijriLabel !== 'string') return null;
+            const m = hijriLabel.trim().match(/^(\d{1,2})\s*\/\s*(\d{1,2})/);
+            if (!m) return null;
+            return { day: parseInt(m[1], 10), month: parseInt(m[2], 10) };
+        }
+
+        function isRoundDateStartedAndValid(roundNum = state.currentChampionshipRound) {
+            const idx = Math.max(0, (Number(roundNum) || 1) - 1);
+            const roundHijriStr = state.hijriRoundDates[idx] || '';
+            const targetDM = parseHijriDayMonthFromLabel(roundHijriStr);
+            const todayDM = getTodayHijriDayMonth();
+
+            if (targetDM && todayDM) {
+                const targetVal = (targetDM.month * 31) + targetDM.day;
+                const todayVal = (todayDM.month * 31) + todayDM.day;
+                // Wrap around year boundary (e.g., Dhu al-Hijjah 12 -> Muharram 1)
+                const diff = todayVal - targetVal;
+                if (diff < 0 && Math.abs(diff) < 300) {
+                    return false; // Date has NOT arrived yet!
+                }
+                if (diff > 0 && diff < 300) {
+                    return false; // Round date has already passed!
+                }
+            }
+            return true;
+        }
+
         function isCurrentTimeWithinRoundWindow() {
             const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
             if (!pointsOpenNow) return false;
+            if (state.isPenaltyLive) return false;
+
+            if (!isRoundDateStartedAndValid(state.currentChampionshipRound)) {
+                return false;
+            }
 
             const startMins = parseTimeLabelToMinutes(state.roundStartTimeLabel);
             const endMins = parseTimeLabelToMinutes(state.roundEndTimeLabel);
@@ -620,17 +700,14 @@
         function updateLiveStatusBadgeInHeader() {
             const badge = document.getElementById('global-live-status-badge');
             if (!badge) return;
-            const pointsActive = Boolean(state.isPointsLive || state.pointsRoundOpen);
+            const pointsActive = Boolean((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive);
             const penaltyActive = Boolean(state.isPenaltyLive);
-            if (pointsActive && penaltyActive) {
+            if (penaltyActive) {
                 badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 تم فتح الجولة (النقاط والترجيح مفتوحان)";
+                badge.innerText = "🟢 تم فتح الجولة (ركلات الترجيح مفتوحة)";
             } else if (pointsActive) {
                 badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
                 badge.innerText = "🟢 تم فتح الجولة (بطولة جمع النقاط مفتوحة)";
-            } else if (penaltyActive) {
-                badge.className = "bg-emerald-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-emerald-200 shadow animate-pulse";
-                badge.innerText = "🟢 تم فتح الجولة (ركلات الترجيح مفتوحة)";
             } else {
                 badge.className = "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full border border-rose-200 shadow";
                 badge.innerText = "🔴 المعلم مغلق اللعبة";
@@ -680,12 +757,12 @@
         /* مسار الفتح السريع المباشر */
         function applyFastOpenSnapshot(snapVal) {
             if (!snapVal || typeof snapVal !== 'object') return;
-            if (typeof snapVal.pointsOpen === 'boolean') {
-                state.isPointsLive = snapVal.pointsOpen;
-                state.pointsRoundOpen = snapVal.pointsOpen;
-            }
             if (typeof snapVal.penaltyOpen === 'boolean') {
                 state.isPenaltyLive = snapVal.penaltyOpen;
+            }
+            if (typeof snapVal.pointsOpen === 'boolean') {
+                state.isPointsLive = state.isPenaltyLive ? false : snapVal.pointsOpen;
+                state.pointsRoundOpen = state.isPenaltyLive ? false : snapVal.pointsOpen;
             }
             if (snapVal.roundNum) {
                 state.currentChampionshipRound = Number(snapVal.roundNum) || state.currentChampionshipRound;
@@ -698,7 +775,7 @@
             if (msg) showToast(msg);
             refreshActiveView();
             fastOpenRef.set({
-                pointsOpen: Boolean(state.isPointsLive || state.pointsRoundOpen),
+                pointsOpen: Boolean((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive),
                 penaltyOpen: Boolean(state.isPenaltyLive),
                 roundNum: Number(state.currentChampionshipRound || 1),
                 updatedAt: Date.now()
@@ -718,9 +795,9 @@
                 }));
             }
 
-            if (typeof data.isPointsLive === 'boolean') state.isPointsLive = data.isPointsLive;
-            if (typeof data.pointsRoundOpen === 'boolean') state.pointsRoundOpen = data.pointsRoundOpen;
             if (typeof data.isPenaltyLive === 'boolean') state.isPenaltyLive = data.isPenaltyLive;
+            if (typeof data.isPointsLive === 'boolean') state.isPointsLive = state.isPenaltyLive ? false : data.isPointsLive;
+            if (typeof data.pointsRoundOpen === 'boolean') state.pointsRoundOpen = state.isPenaltyLive ? false : data.pointsRoundOpen;
             if (data.totalChampionshipRounds) state.totalChampionshipRounds = Number(data.totalChampionshipRounds) || 6;
             if (data.currentChampionshipRound) state.currentChampionshipRound = Number(data.currentChampionshipRound) || 1;
             if (data.questionsPerRoundCount) state.questionsPerRoundCount = Number(data.questionsPerRoundCount) || 2;
@@ -751,6 +828,17 @@
             if (typeof data.penaltyScoreB === 'number') state.penaltyScoreB = data.penaltyScoreB;
             if (typeof data.penaltyRound === 'number') state.penaltyRound = data.penaltyRound;
             if (typeof data.penaltyTargetGoals === 'number') state.penaltyTargetGoals = data.penaltyTargetGoals;
+            if (data.penaltyTeamAName) state.penaltyTeamAName = data.penaltyTeamAName;
+            if (data.penaltyTeamAColor) state.penaltyTeamAColor = data.penaltyTeamAColor;
+            if (data.penaltyTeamBName) state.penaltyTeamBName = data.penaltyTeamBName;
+            if (data.penaltyTeamBColor) state.penaltyTeamBColor = data.penaltyTeamBColor;
+            if (Array.isArray(data.penaltyTeamAPlayers)) state.penaltyTeamAPlayers = data.penaltyTeamAPlayers;
+            if (Array.isArray(data.penaltyTeamBPlayers)) state.penaltyTeamBPlayers = data.penaltyTeamBPlayers;
+            if (typeof data.penaltyCurrentShooter === 'string') state.penaltyCurrentShooter = data.penaltyCurrentShooter;
+            if (data.penaltyCurrentShooterTeam) state.penaltyCurrentShooterTeam = data.penaltyCurrentShooterTeam;
+            if (typeof data.penaltyTurnIndexA === 'number') state.penaltyTurnIndexA = data.penaltyTurnIndexA;
+            if (typeof data.penaltyTurnIndexB === 'number') state.penaltyTurnIndexB = data.penaltyTurnIndexB;
+            if (typeof data.penaltyLastOutcome === 'string') state.penaltyLastOutcome = data.penaltyLastOutcome;
             if (data.penaltyCurrentQuestion) state.penaltyCurrentQuestion = data.penaltyCurrentQuestion;
             state.studentColors = data.studentColors || {};
             state.studentPoints = data.studentPoints || {};
@@ -774,7 +862,7 @@
             writeFastOpenDirect();
             const payload = {
                 customMasterQuestionBank: masterQuestionBank,
-                isPointsLive: Boolean(state.isPointsLive),
+                isPointsLive: Boolean(state.isPointsLive && !state.isPenaltyLive),
                 isPenaltyLive: Boolean(state.isPenaltyLive),
                 totalChampionshipRounds: state.totalChampionshipRounds,
                 currentChampionshipRound: state.currentChampionshipRound,
@@ -795,7 +883,7 @@
                 selectedQuestionIndices: state.selectedQuestionIndices,
                 usedQuestionIndices: state.usedQuestionIndices,
                 pointsTarget: state.pointsTarget,
-                pointsRoundOpen: Boolean(state.pointsRoundOpen),
+                pointsRoundOpen: Boolean(state.pointsRoundOpen && !state.isPenaltyLive),
                 pointsRoundNumber: state.pointsRoundNumber,
                 pointsQuestion: state.pointsQuestion,
                 studentColors: state.studentColors,
@@ -806,6 +894,17 @@
                 penaltyScoreB: state.penaltyScoreB,
                 penaltyRound: state.penaltyRound,
                 penaltyTargetGoals: state.penaltyTargetGoals,
+                penaltyTeamAName: state.penaltyTeamAName,
+                penaltyTeamAColor: state.penaltyTeamAColor,
+                penaltyTeamBName: state.penaltyTeamBName,
+                penaltyTeamBColor: state.penaltyTeamBColor,
+                penaltyTeamAPlayers: state.penaltyTeamAPlayers,
+                penaltyTeamBPlayers: state.penaltyTeamBPlayers,
+                penaltyCurrentShooter: state.penaltyCurrentShooter,
+                penaltyCurrentShooterTeam: state.penaltyCurrentShooterTeam,
+                penaltyTurnIndexA: state.penaltyTurnIndexA,
+                penaltyTurnIndexB: state.penaltyTurnIndexB,
+                penaltyLastOutcome: state.penaltyLastOutcome,
                 penaltyCurrentQuestion: state.penaltyCurrentQuestion
             };
             pointsRef.set(payload);
@@ -831,14 +930,14 @@
 
         function handlePenaltyTwinClick() {
             if (state.isPenaltyLive) {
-                openPenaltyArena();
+                openPenaltyStudentEntry();
             } else {
                 alert("🔴 بانتظار فتح المعلم الجولة (ركلات الترجيح مغلقة حالياً).");
             }
         }
 
         function handlePointsTwinClick() {
-            const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
+            const pointsOpenNow = Boolean((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive);
             if (pointsOpenNow) {
                 openStudentLoginModal();
             } else {
@@ -852,11 +951,11 @@
             document.getElementById('left-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">بطولة جمع النقاط ⭐</div>`;
             document.getElementById('right-wing-team').innerHTML = `<div class="text-center text-xs text-emerald-300 font-bold p-3">ركلات الترجيح ولوحة الترتيب 🏆</div>`;
 
-            const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
+            const pointsOpenNow = Boolean((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive);
             const penaltyOpenNow = Boolean(state.isPenaltyLive);
 
             const penaltyTwinBtn = penaltyOpenNow
-                ? `<button type="button" onclick="openPenaltyArena()" class="flex-1 bg-[#16a34a] hover:bg-[#15803d] text-white font-black py-3.5 px-3 rounded-2xl shadow-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer border-2 border-emerald-300 text-xs md:text-sm leading-tight">
+                ? `<button type="button" onclick="openPenaltyStudentEntry()" class="flex-1 bg-[#16a34a] hover:bg-[#15803d] text-white font-black py-3.5 px-3 rounded-2xl shadow-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer border-2 border-emerald-300 text-xs md:text-sm leading-tight">
                     <span>⚽ ركلات الترجيح</span>
                     <span class="text-[11px] text-emerald-100 font-extrabold">تم فتح الجولة • دخول</span>
                    </button>`
@@ -902,51 +1001,327 @@
             `;
         }
 
+        /* =========================================================
+           ركلات الترجيح الواقعية (المتكاملة مع إسناد الفرق والألوان والأدوار)
+           ========================================================= */
+        const penaltyAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playPenaltyWhistleSound() {
+            try {
+                if (penaltyAudioCtx.state === 'suspended') penaltyAudioCtx.resume();
+                const osc = penaltyAudioCtx.createOscillator(), gain = penaltyAudioCtx.createGain();
+                osc.frequency.setValueAtTime(2700, penaltyAudioCtx.currentTime);
+                osc.frequency.setValueAtTime(3100, penaltyAudioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.3, penaltyAudioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, penaltyAudioCtx.currentTime + 0.5);
+                osc.connect(gain); gain.connect(penaltyAudioCtx.destination);
+                osc.start(); osc.stop(penaltyAudioCtx.currentTime + 0.5);
+            } catch (e) {}
+        }
+        function playPenaltyGoalSound() {
+            try {
+                if (penaltyAudioCtx.state === 'suspended') penaltyAudioCtx.resume();
+                const osc = penaltyAudioCtx.createOscillator(), gain = penaltyAudioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, penaltyAudioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(850, penaltyAudioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.35, penaltyAudioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, penaltyAudioCtx.currentTime + 0.6);
+                osc.connect(gain); gain.connect(penaltyAudioCtx.destination);
+                osc.start(); osc.stop(penaltyAudioCtx.currentTime + 0.6);
+            } catch (e) {}
+        }
+        function playPenaltySaveSound() {
+            try {
+                if (penaltyAudioCtx.state === 'suspended') penaltyAudioCtx.resume();
+                const osc = penaltyAudioCtx.createOscillator(), gain = penaltyAudioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, penaltyAudioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(50, penaltyAudioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.3, penaltyAudioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, penaltyAudioCtx.currentTime + 0.4);
+                osc.connect(gain); gain.connect(penaltyAudioCtx.destination);
+                osc.start(); osc.stop(penaltyAudioCtx.currentTime + 0.4);
+            } catch (e) {}
+        }
+        function speakFaresAwad(text) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'ar-SA'; utterance.rate = 1.2; utterance.pitch = 1.1;
+                    window.speechSynthesis.speak(utterance);
+                }
+            } catch (e) {}
+        }
+
+        function openPenaltyStudentEntry() {
+            if (!state.isPenaltyLive) {
+                alert("🔴 ركلات الترجيح مغلقة حالياً بانتظار فتح المعلم.");
+                return;
+            }
+            if (!myStudentName) {
+                const old = document.getElementById('student-login-modal');
+                if (old) old.remove();
+                const modalBox = document.createElement('div');
+                modalBox.id = 'student-login-modal';
+                modalBox.className = 'fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+                modalBox.innerHTML = `
+                    <div class="bg-[#1b1035] border-2 border-emerald-400 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-white">
+                        <h3 class="text-lg font-black text-emerald-300">⚽ أهلاً بك في ركلات الترجيح!</h3>
+                        <p class="text-xs text-purple-200">اكتب اسمك الثلاثي للدخول إلى أرضية الملعب:</p>
+                        <input type="text" id="input-student-name" autocomplete="off" value="" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3.5 text-base font-bold text-white text-center">
+                        <div class="flex gap-3 pt-1">
+                            <button type="button" onclick="confirmPenaltyStudentLogin()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 rounded-xl text-sm shadow-lg border border-emerald-300 cursor-pointer">دخول الملعب ⚽</button>
+                            <button type="button" onclick="document.getElementById('student-login-modal').remove()" class="bg-rose-800 hover:bg-rose-700 text-white font-bold py-3.5 px-5 rounded-xl text-sm cursor-pointer">إلغاء</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modalBox);
+                setTimeout(() => { const inp = document.getElementById('input-student-name'); if (inp) inp.focus(); }, 100);
+                return;
+            }
+            openPenaltyArena();
+        }
+
+        function confirmPenaltyStudentLogin() {
+            const inputVal = document.getElementById('input-student-name').value;
+            if (!inputVal || inputVal.trim().length < 3) {
+                alert("⚠️ الرجاء كتابة اسمك الثلاثي بشكل صحيح!");
+                return;
+            }
+            myStudentName = resolveOfficialStudentName(inputVal);
+            localStorage.setItem('akkour_points_my_name', myStudentName);
+            const m = document.getElementById('student-login-modal');
+            if (m) m.remove();
+            openPenaltyArena();
+        }
+
         function openPenaltyArena() {
             state.view = 'penalty';
             if (!state.penaltyCurrentQuestion) {
-                state.penaltyCurrentQuestion = masterQuestionBank[0] || { text: "مراتب الدين الإسلامي ثلاث: الإسلام، والإيمان، والإحسان.", options: ["صح", "خطأ"], correctIndex: 0 };
+                const pool = getEligibleQuestionPool();
+                state.penaltyCurrentQuestion = pool[0] || { text: "مراتب الدين الإسلامي ثلاث: الإسلام، والإيمان، والإحسان.", options: ["صح", "خطأ"], correctIndex: 0 };
             }
             renderPenaltyArena();
         }
 
         function renderPenaltyArena() {
             state.view = 'penalty';
+            ensurePointsDefaults();
             const q = state.penaltyCurrentQuestion || masterQuestionBank[0];
+            const teamAColor = state.penaltyTeamAColor || '#dc2626';
+            const teamBColor = state.penaltyTeamBColor || '#2563eb';
+            const shooterName = state.penaltyCurrentShooter || myStudentName || 'البطل المسدد';
+            const shooterTeamColor = state.penaltyCurrentShooterTeam === 'B' ? teamBColor : teamAColor;
+            const shooterTeamName = state.penaltyCurrentShooterTeam === 'B' ? state.penaltyTeamBName : state.penaltyTeamAName;
+            const isMyTurn = !state.penaltyCurrentShooter || !myStudentName || (superCleanName(state.penaltyCurrentShooter) === superCleanName(myStudentName));
+
+            const teamAListHtml = (state.penaltyTeamAPlayers || []).map(p => `
+                <div class="px-2 py-1 rounded-lg text-[11px] font-bold flex items-center justify-between ${superCleanName(p) === superCleanName(shooterName) ? 'bg-amber-400 text-slate-950 font-black' : 'bg-black/40 text-white'}">
+                    <span class="truncate">${p}</span>
+                    ${superCleanName(p) === superCleanName(shooterName) ? '<span>⚽</span>' : ''}
+                </div>
+            `).join('') || `<p class="text-[11px] text-slate-300">بانتظار توزيع المعلم</p>`;
+
+            const teamBListHtml = (state.penaltyTeamBPlayers || []).map(p => `
+                <div class="px-2 py-1 rounded-lg text-[11px] font-bold flex items-center justify-between ${superCleanName(p) === superCleanName(shooterName) ? 'bg-amber-400 text-slate-950 font-black' : 'bg-black/40 text-white'}">
+                    <span class="truncate">${p}</span>
+                    ${superCleanName(p) === superCleanName(shooterName) ? '<span>⚽</span>' : ''}
+                </div>
+            `).join('') || `<p class="text-[11px] text-slate-300">بانتظار توزيع المعلم</p>`;
+
             document.getElementById('left-wing-team').innerHTML = `
-                <div class="p-3 rounded-2xl border-2 border-emerald-400 bg-emerald-950/50 text-center space-y-2">
-                    <h4 class="font-black text-sm text-emerald-300">الفريق الأول (أ)</h4>
-                    <p class="text-3xl font-black text-white">${state.penaltyScoreA}</p>
-                    <button type="button" onclick="scorePenaltyTeam('A')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">⚽ تسجيل هدف (+1)</button>
+                <div class="p-3 rounded-2xl border-2 text-center space-y-2" style="border-color:${teamAColor}; background:${teamAColor}22;">
+                    <div class="flex items-center justify-center gap-1.5">
+                        <span class="w-4 h-4 rounded-full border border-white" style="background:${teamAColor}"></span>
+                        <h4 class="font-black text-sm text-white">${state.penaltyTeamAName}</h4>
+                    </div>
+                    <p class="text-3xl font-black text-amber-300">${state.penaltyScoreA}</p>
+                    <div class="space-y-1 max-h-64 overflow-y-auto text-right pr-1">${teamAListHtml}</div>
                 </div>
             `;
             document.getElementById('right-wing-team').innerHTML = `
-                <div class="p-3 rounded-2xl border-2 border-sky-400 bg-sky-950/50 text-center space-y-2">
-                    <h4 class="font-black text-sm text-sky-300">الفريق الثاني (ب)</h4>
-                    <p class="text-3xl font-black text-white">${state.penaltyScoreB}</p>
-                    <button type="button" onclick="scorePenaltyTeam('B')" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">⚽ تسجيل هدف (+1)</button>
+                <div class="p-3 rounded-2xl border-2 text-center space-y-2" style="border-color:${teamBColor}; background:${teamBColor}22;">
+                    <div class="flex items-center justify-center gap-1.5">
+                        <span class="w-4 h-4 rounded-full border border-white" style="background:${teamBColor}"></span>
+                        <h4 class="font-black text-sm text-white">${state.penaltyTeamBName}</h4>
+                    </div>
+                    <p class="text-3xl font-black text-amber-300">${state.penaltyScoreB}</p>
+                    <div class="space-y-1 max-h-64 overflow-y-auto text-right pr-1">${teamBListHtml}</div>
                 </div>
             `;
+
+            const cornerNames = ["🟨 الزاوية العليا اليمنى", "🟨 الزاوية العليا اليسرى", "🟩 الزاوية السفلى اليمنى", "🟩 الزاوية السفلى اليسرى"];
             const optsHtml = (q.options || ["صح", "خطأ"]).map((opt, idx) => `
-                <button type="button" onclick="answerPenaltyQuestion(${idx})" class="corner-btn rounded-xl text-sm font-black shadow-lg">${opt}</button>
+                <button type="button" ${!isMyTurn ? 'disabled' : ''} onclick="answerPenaltyQuestion(${idx})" class="corner-btn rounded-xl text-xs md:text-sm font-black shadow-lg flex items-center justify-between gap-2 disabled:opacity-50">
+                    <span>${opt}</span>
+                    <span class="text-[10px] bg-emerald-950 text-amber-300 px-2 py-0.5 rounded-lg">${cornerNames[idx % 4]}</span>
+                </button>
             `).join('');
+
             const box = document.getElementById('app-center');
+            box.style.backgroundColor = '#0b1914';
+            box.style.borderColor = '#10b981';
             box.innerHTML = `
-                <div class="space-y-3 text-right">
-                    <div class="flex justify-between items-center border-b border-white/15 pb-2 flex-wrap gap-2">
-                        <span class="text-sm font-black text-amber-300">⚽ ركلات الترجيح - الجولة ${state.penaltyRound} (الهدف من ${state.penaltyTargetGoals})</span>
-                        <div class="flex gap-1.5">
-                            <button type="button" onclick="nextPenaltyQuestion()" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-3 py-1 rounded-xl text-xs cursor-pointer">سؤال جديد</button>
-                            <button type="button" onclick="renderPointsTeacherMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1 rounded-xl text-xs cursor-pointer">لوحة المعلم</button>
-                            <button type="button" onclick="renderHome()" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3 py-1 rounded-xl text-xs cursor-pointer">الرئيسية</button>
+                <div class="space-y-3 text-right stadium-3d p-3 rounded-2xl">
+                    <div class="crowd-section rounded-xl px-3 py-2 flex justify-between items-center flex-wrap gap-2">
+                        <span class="text-xs font-black text-emerald-300"><span class="flag-anim inline-block">🚩</span> جماهير غفيرة تشجع الأبطال بحماس <span class="flag-anim inline-block">🎉</span></span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="bg-amber-400 text-slate-950 text-[11px] font-black px-2.5 py-0.5 rounded-full">الجولة ${state.penaltyRound} • الهدف من ${state.penaltyTargetGoals}</span>
+                            <button type="button" onclick="renderHome()" class="bg-rose-700 hover:bg-rose-600 text-white font-black px-2.5 py-1 rounded-lg text-xs cursor-pointer">الرئيسية</button>
                         </div>
                     </div>
-                    <div class="bg-white text-slate-950 p-4 rounded-2xl border-2 border-amber-400 space-y-3 text-center">
+
+                    <div class="bg-slate-900/95 border-2 border-amber-400 rounded-xl px-3 py-2 flex justify-between items-center flex-wrap gap-2 text-xs">
+                        <div>
+                            <span class="text-emerald-300 font-bold">👟 الدور الآن للمسدد:</span>
+                            <span class="text-amber-300 font-black text-sm mr-1">${shooterName}</span>
+                            <span class="text-white font-bold">(${shooterTeamName})</span>
+                        </div>
+                        <span class="font-black text-white">${state.penaltyTeamAName} (${state.penaltyScoreA}) - (${state.penaltyScoreB}) ${state.penaltyTeamBName}</span>
+                    </div>
+
+                    <!-- منطقة المرمى الثلاثية الأبعاد -->
+                    <div class="relative w-full h-72 rounded-2xl overflow-hidden flex flex-col items-center justify-end pb-4 goal-3d shadow-2xl">
+                        <div class="absolute inset-0 net-mesh pointer-events-none"></div>
+
+                        <!-- حارس المرمى -->
+                        <div id="goalkeeper" class="absolute top-20 left-[calc(50%-32px)] transition-all duration-300 z-30 flex flex-col items-center">
+                            <div class="w-7 h-7 bg-amber-300 rounded-full border-2 border-white shadow-md"></div>
+                            <div class="w-16 h-20 bg-purple-800 border-2 border-white rounded-t-2xl shadow-2xl flex items-center justify-center text-[10px] font-black text-white">الحارس</div>
+                        </div>
+
+                        <!-- حكم المباراة -->
+                        <div class="absolute top-24 right-6 z-20 flex flex-col items-center">
+                            <div class="w-5 h-5 bg-amber-200 rounded-full border border-slate-800"></div>
+                            <div class="w-11 h-16 bg-slate-950 border-2 border-amber-500 rounded-t-lg flex flex-col items-center justify-center shadow-lg">
+                                <span class="text-[8px] font-bold text-amber-400">الحكم</span>
+                                <span class="text-[9px]">🟨</span>
+                            </div>
+                        </div>
+
+                        <!-- اللاعب المسدد بقميص فريقه -->
+                        <div id="shooter-player" class="absolute bottom-4 left-[calc(50%-28px)] z-40 flex flex-col items-center transition-all duration-500">
+                            <div class="w-7 h-7 bg-amber-200 rounded-full border border-slate-900 mb-0.5 shadow-md"></div>
+                            <div class="w-14 h-16 border-2 border-white rounded-t-xl shadow-2xl flex items-center justify-center text-[10px] font-black text-white px-1 text-center" style="background:${shooterTeamColor}">المسدد</div>
+                        </div>
+
+                        <!-- كرة القدم -->
+                        <div id="match-ball" class="w-9 h-9 bg-white border-2 border-slate-900 rounded-full absolute bottom-6 left-[calc(50%-18px)] shadow-2xl transition-all duration-700 z-50 flex items-center justify-center text-xs ball-pulse">⚽</div>
+                    </div>
+
+                    <div class="bg-white text-slate-950 p-3.5 rounded-2xl border-2 border-amber-400 space-y-2.5 text-center">
                         <p class="text-sm md:text-base font-black">${q.text}</p>
-                        <div class="grid grid-cols-2 gap-2">${optsHtml}</div>
+                        ${!isMyTurn ? `<p class="text-xs font-black text-rose-700 bg-rose-100 py-1.5 rounded-lg">⏳ الدور الآن للطالب (${shooterName}) للتسديد...</p>` : ''}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${optsHtml}</div>
                     </div>
                 </div>
             `;
+        }
+
+        function assignPenaltyTeamsRandomly() {
+            ensurePointsDefaults();
+            const shuffled = [...studentsList].sort(() => Math.random() - 0.5);
+            const half = Math.ceil(shuffled.length / 2);
+            state.penaltyTeamAPlayers = shuffled.slice(0, half);
+            state.penaltyTeamBPlayers = shuffled.slice(half);
+            state.penaltyTurnIndexA = 0;
+            state.penaltyTurnIndexB = 0;
+            state.penaltyCurrentShooterTeam = "A";
+            state.penaltyCurrentShooter = state.penaltyTeamAPlayers[0] || "";
+            renderPenaltyTeacherMode();
+            pushStateToCloud("🎲 تم توزيع الطلاب عشوائياً على الفريقين!");
+        }
+
+        function moveStudentToPenaltyTeam(studentName, targetTeam) {
+            ensurePointsDefaults();
+            state.penaltyTeamAPlayers = state.penaltyTeamAPlayers.filter(s => s !== studentName);
+            state.penaltyTeamBPlayers = state.penaltyTeamBPlayers.filter(s => s !== studentName);
+            if (targetTeam === 'A') state.penaltyTeamAPlayers.push(studentName);
+            else if (targetTeam === 'B') state.penaltyTeamBPlayers.push(studentName);
+            renderPenaltyTeacherMode();
+        }
+
+        function onChangePenaltyTeamPreset(teamKey, presetId) {
+            const found = penaltyTeamPresets.find(p => p.id === presetId) || penaltyTeamPresets[0];
+            if (teamKey === 'A') {
+                state.penaltyTeamAName = found.name;
+                state.penaltyTeamAColor = found.hex;
+            } else {
+                state.penaltyTeamBName = found.name;
+                state.penaltyTeamBColor = found.hex;
+            }
+            renderPenaltyTeacherMode();
+        }
+
+        function sendPenaltyTurnToStudent(studentName, teamKey) {
+            if (!studentName) return;
+            state.penaltyCurrentShooter = studentName;
+            state.penaltyCurrentShooterTeam = teamKey || (state.penaltyTeamBPlayers.includes(studentName) ? 'B' : 'A');
+            const pool = getEligibleQuestionPool();
+            state.penaltyCurrentQuestion = pool[Math.floor(Math.random() * pool.length)];
+            // Mutual exclusion: opening penalty automatically closes points championship
+            state.isPenaltyLive = true;
+            state.isPointsLive = false;
+            state.pointsRoundOpen = false;
+            playPenaltyWhistleSound();
+            speakFaresAwad("أطلق الحكم الصافرة! يتقدم البطل " + studentName + " لتسديد ركلة الترجيح!");
+            renderPenaltyTeacherMode();
+            pushStateToCloud(`📣 تم إرسال دور التسديد إلى البطل (${studentName}) وفتح ركلات الترجيح!`);
+        }
+
+        function advanceToNextPenaltyShooter() {
+            ensurePointsDefaults();
+            if (state.penaltyCurrentShooterTeam === 'A') {
+                state.penaltyTurnIndexA = (state.penaltyTurnIndexA + 1) % Math.max(1, state.penaltyTeamAPlayers.length);
+                if (state.penaltyTeamBPlayers.length > 0) {
+                    state.penaltyCurrentShooterTeam = 'B';
+                    state.penaltyCurrentShooter = state.penaltyTeamBPlayers[state.penaltyTurnIndexB % state.penaltyTeamBPlayers.length];
+                } else if (state.penaltyTeamAPlayers.length > 0) {
+                    state.penaltyCurrentShooter = state.penaltyTeamAPlayers[state.penaltyTurnIndexA];
+                }
+            } else {
+                state.penaltyTurnIndexB = (state.penaltyTurnIndexB + 1) % Math.max(1, state.penaltyTeamBPlayers.length);
+                if (state.penaltyTeamAPlayers.length > 0) {
+                    state.penaltyCurrentShooterTeam = 'A';
+                    state.penaltyCurrentShooter = state.penaltyTeamAPlayers[state.penaltyTurnIndexA % state.penaltyTeamAPlayers.length];
+                } else if (state.penaltyTeamBPlayers.length > 0) {
+                    state.penaltyCurrentShooter = state.penaltyTeamBPlayers[state.penaltyTurnIndexB];
+                }
+            }
+            const pool = getEligibleQuestionPool();
+            state.penaltyCurrentQuestion = pool[Math.floor(Math.random() * pool.length)];
+            state.penaltyRound++;
+            renderPenaltyTeacherMode();
+            pushStateToCloud(`⏭️ الدور التالي: (${state.penaltyCurrentShooter || 'اللاعب التالي'})`);
+        }
+
+        function approveAndOpenPenaltyGame() {
+            ensurePointsDefaults();
+            if (state.penaltyTeamAPlayers.length === 0 && state.penaltyTeamBPlayers.length === 0) {
+                assignPenaltyTeamsRandomly();
+            }
+            if (!state.penaltyCurrentShooter) {
+                state.penaltyCurrentShooterTeam = 'A';
+                state.penaltyCurrentShooter = state.penaltyTeamAPlayers[0] || state.penaltyTeamBPlayers[0] || studentsList[0];
+            }
+            if (!state.penaltyCurrentQuestion) {
+                const pool = getEligibleQuestionPool();
+                state.penaltyCurrentQuestion = pool[0];
+            }
+            // Mutual exclusion: opening Penalty Shootout closes Points Championship automatically
+            state.isPenaltyLive = true;
+            state.isPointsLive = false;
+            state.pointsRoundOpen = false;
+            playPenaltyWhistleSound();
+            renderPenaltyTeacherMode();
+            pushStateToCloud("🟢 تم اعتماد الفرق وفتح ركلات الترجيح (وأُغلقت بطولة النقاط تلقائياً)!");
+        }
+
+        function closePenaltyAndReturnToPoints() {
+            state.isPenaltyLive = false;
+            renderPointsTeacherMode();
+            pushStateToCloud("🔒 تم إغلاق ركلات الترجيح والعودة إلى بطولة جمع النقاط دون أي نقص!");
         }
 
         function renderPenaltyTeacherMode() {
@@ -954,20 +1329,53 @@
             ensurePointsDefaults();
             updateLiveStatusBadgeInHeader();
 
+            const teamAColor = state.penaltyTeamAColor || '#dc2626';
+            const teamBColor = state.penaltyTeamBColor || '#2563eb';
+
+            const teamAPlayersHtml = (state.penaltyTeamAPlayers || []).map(s => `
+                <div class="bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 text-xs">
+                    <span class="font-bold text-white truncate">${s}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="sendPenaltyTurnToStudent('${s}', 'A')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2 py-0.5 rounded text-[10px] cursor-pointer" title="إرسال دور التسديد">⚽ دور</button>
+                        <button type="button" onclick="moveStudentToPenaltyTeam('${s}', 'B')" class="bg-sky-700 hover:bg-sky-600 text-white font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer" title="نقل لليسار">←</button>
+                        <button type="button" onclick="moveStudentToPenaltyTeam('${s}', 'none')" class="bg-rose-800 hover:bg-rose-700 text-white font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">✕</button>
+                    </div>
+                </div>
+            `).join('') || `<p class="text-[11px] text-slate-400 text-center py-2">لا يوجد طلاب في الفريق الأول بعد</p>`;
+
+            const teamBPlayersHtml = (state.penaltyTeamBPlayers || []).map(s => `
+                <div class="bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 text-xs">
+                    <span class="font-bold text-white truncate">${s}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="sendPenaltyTurnToStudent('${s}', 'B')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2 py-0.5 rounded text-[10px] cursor-pointer" title="إرسال دور التسديد">⚽ دور</button>
+                        <button type="button" onclick="moveStudentToPenaltyTeam('${s}', 'A')" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer" title="نقل لليمين">→</button>
+                        <button type="button" onclick="moveStudentToPenaltyTeam('${s}', 'none')" class="bg-rose-800 hover:bg-rose-700 text-white font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">✕</button>
+                    </div>
+                </div>
+            `).join('') || `<p class="text-[11px] text-slate-400 text-center py-2">لا يوجد طلاب في الفريق الثاني بعد</p>`;
+
             document.getElementById('left-wing-team').innerHTML = `
-                <div class="p-3 rounded-2xl border-2 border-emerald-400 bg-emerald-950/50 text-center space-y-2">
-                    <h4 class="font-black text-sm text-emerald-300">الفريق الأول (أ)</h4>
-                    <p class="text-3xl font-black text-white">${state.penaltyScoreA}</p>
-                    <button type="button" onclick="scorePenaltyTeam('A')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">⚽ هدف (+1)</button>
+                <div class="p-3 rounded-2xl border-2 text-center space-y-2" style="border-color:${teamAColor}; background:${teamAColor}22;">
+                    <h4 class="font-black text-sm text-white">${state.penaltyTeamAName} (يمين)</h4>
+                    <p class="text-3xl font-black text-amber-300">${state.penaltyScoreA}</p>
+                    <button type="button" onclick="scorePenaltyTeam('A')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-1.5 rounded-xl text-xs cursor-pointer">⚽ هدف (+1)</button>
+                    <div class="space-y-1 max-h-72 overflow-y-auto text-right pr-1">${teamAPlayersHtml}</div>
                 </div>
             `;
             document.getElementById('right-wing-team').innerHTML = `
-                <div class="p-3 rounded-2xl border-2 border-sky-400 bg-sky-950/50 text-center space-y-2">
-                    <h4 class="font-black text-sm text-sky-300">الفريق الثاني (ب)</h4>
-                    <p class="text-3xl font-black text-white">${state.penaltyScoreB}</p>
-                    <button type="button" onclick="scorePenaltyTeam('B')" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">⚽ هدف (+1)</button>
+                <div class="p-3 rounded-2xl border-2 text-center space-y-2" style="border-color:${teamBColor}; background:${teamBColor}22;">
+                    <h4 class="font-black text-sm text-white">${state.penaltyTeamBName} (يسار)</h4>
+                    <p class="text-3xl font-black text-amber-300">${state.penaltyScoreB}</p>
+                    <button type="button" onclick="scorePenaltyTeam('B')" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-1.5 rounded-xl text-xs cursor-pointer">⚽ هدف (+1)</button>
+                    <div class="space-y-1 max-h-72 overflow-y-auto text-right pr-1">${teamBPlayersHtml}</div>
                 </div>
             `;
+
+            const unassignedStudents = studentsList.filter(s => !state.penaltyTeamAPlayers.includes(s) && !state.penaltyTeamBPlayers.includes(s));
+            const unassignedOptions = unassignedStudents.map(s => `<option value="${s}">${s}</option>`).join('');
+
+            const presetOptionsA = penaltyTeamPresets.map(p => `<option value="${p.id}" ${state.penaltyTeamAName === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
+            const presetOptionsB = penaltyTeamPresets.map(p => `<option value="${p.id}" ${state.penaltyTeamBName === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
 
             const q = state.penaltyCurrentQuestion || masterQuestionBank[0];
             const box = document.getElementById('app-center');
@@ -977,20 +1385,53 @@
                 <div class="space-y-3 text-right text-white">
                     <div class="flex justify-between items-center border-b border-white/20 pb-2 flex-wrap gap-2">
                         <div>
-                            <h2 class="text-sm md:text-base font-black text-amber-300">⚽ إعدادات وصفحة ركلات الترجيح التعليمية</h2>
-                            <p class="text-xs text-emerald-300 font-bold">التحكم الكامل في أهداف الترجيح والأسئلة وحالة الفتح والإغلاق</p>
+                            <h2 class="text-sm md:text-base font-black text-amber-300">⚽ لوحة تحكم ركلات الترجيح الواقعية (توزيع الفرق والأدوار)</h2>
+                            <p class="text-xs text-emerald-300 font-bold">فتح الترجيح يغلق بطولة جمع النقاط تلقائياً، وعند الإغلاق تعود كاملة</p>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" onclick="randomizeStudentColors()" class="bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">🎨 ألوان عشوائية</button>
-                            <button type="button" onclick="renderPointsTeacherMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">⭐ بطولة جمع النقاط</button>
+                            <button type="button" onclick="closePenaltyAndReturnToPoints()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">⭐ إغلاق والعودة للنقاط</button>
                             <button type="button" onclick="togglePenaltyLiveStatus()" class="${state.isPenaltyLive ? 'bg-emerald-600 border-emerald-200' : 'bg-rose-600 border-rose-200'} text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border cursor-pointer">
-                                ${state.isPenaltyLive ? '🟢 تم فتح الترجيح (إغلاق)' : '🔴 الترجيح مغلق (فتح)'}
+                                ${state.isPenaltyLive ? '🟢 الترجيح مفتوح (إغلاق)' : '🔴 الترجيح مغلق (فتح)'}
                             </button>
                             <button type="button" onclick="renderHome()" class="bg-rose-700 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">الرئيسية</button>
                         </div>
                     </div>
 
-                    <div class="bg-slate-950/90 border border-indigo-400/50 rounded-2xl p-3 space-y-2.5">
+                    <!-- اختيار ألوان وأسماء الفريقين وتوزيع الطلاب -->
+                    <div class="bg-slate-950/90 border-2 border-emerald-400/50 rounded-2xl p-3 space-y-2.5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <div class="bg-slate-900 p-2.5 rounded-xl border border-white/15 space-y-1.5">
+                                <label class="text-[11px] font-black text-amber-300 block">لون واسم الفريق الأول (يمين):</label>
+                                <select onchange="onChangePenaltyTeamPreset('A', this.value)" class="w-full bg-slate-950 border border-white/25 rounded-lg p-1.5 text-xs font-bold text-white">${presetOptionsA}</select>
+                                <input type="text" value="${state.penaltyTeamAName}" onchange="state.penaltyTeamAName=this.value; renderPenaltyTeacherMode();" class="w-full bg-slate-950 border border-white/20 rounded-lg px-2 py-1 text-xs font-bold text-white">
+                            </div>
+                            <div class="bg-slate-900 p-2.5 rounded-xl border border-white/15 space-y-1.5">
+                                <label class="text-[11px] font-black text-sky-300 block">لون واسم الفريق الثاني (يسار):</label>
+                                <select onchange="onChangePenaltyTeamPreset('B', this.value)" class="w-full bg-slate-950 border border-white/25 rounded-lg p-1.5 text-xs font-bold text-white">${presetOptionsB}</select>
+                                <input type="text" value="${state.penaltyTeamBName}" onchange="state.penaltyTeamBName=this.value; renderPenaltyTeacherMode();" class="w-full bg-slate-950 border border-white/20 rounded-lg px-2 py-1 text-xs font-bold text-white">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 bg-slate-900/90 p-2 rounded-xl border border-white/10">
+                            <button type="button" onclick="assignPenaltyTeamsRandomly()" class="bg-purple-600 hover:bg-purple-500 text-white font-black px-3 py-1.5 rounded-lg text-xs cursor-pointer">🎲 توزيع الطلاب عشوائياً (يمين / يسار)</button>
+                            ${unassignedStudents.length > 0 ? `
+                                <select id="manual-penalty-student-pick" class="bg-slate-950 border border-white/25 rounded-lg px-2 py-1.5 text-xs font-bold text-white">${unassignedOptions}</select>
+                                <button type="button" onclick="moveStudentToPenaltyTeam(document.getElementById('manual-penalty-student-pick').value, 'A')" class="bg-emerald-600 text-white font-black px-2.5 py-1.5 rounded-lg text-xs cursor-pointer">+ للفريق الأول</button>
+                                <button type="button" onclick="moveStudentToPenaltyTeam(document.getElementById('manual-penalty-student-pick').value, 'B')" class="bg-sky-600 text-white font-black px-2.5 py-1.5 rounded-lg text-xs cursor-pointer">+ للفريق الثاني</button>
+                            ` : `<span class="text-[11px] text-emerald-300 font-bold">✅ تم إسناد جميع الطلاب الـ 29 للفريقين</span>`}
+                        </div>
+
+                        <div class="bg-amber-950/40 border border-amber-400/50 rounded-xl p-2.5 flex items-center justify-between flex-wrap gap-2 text-xs">
+                            <div>
+                                <span class="text-purple-200 font-bold">👟 الطالب المسدد الحالي:</span>
+                                <span class="text-amber-300 font-black text-sm mr-1">${state.penaltyCurrentShooter || 'لم يُحدد بعد'}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="advanceToNextPenaltyShooter()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-3 py-1.5 rounded-lg text-xs cursor-pointer">⏭️ الطالب التالي بالتناوب</button>
+                                <button type="button" onclick="approveAndOpenPenaltyGame()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-1.5 rounded-lg text-xs shadow border border-emerald-200 cursor-pointer">✅ موافق وفتح ركلات الترجيح</button>
+                            </div>
+                        </div>
+
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
                             <div>
                                 <label class="text-[11px] text-amber-300 font-bold block mb-1">عدد أهداف الفوز:</label>
@@ -1006,15 +1447,15 @@
                                 <button type="button" onclick="openQuestionsModal()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow border border-sky-200 cursor-pointer">📥 فتح بنك الأسئلة</button>
                             </div>
                             <div>
-                                <label class="text-[11px] text-emerald-300 font-bold block mb-1">ساحة اللعب المباشرة:</label>
-                                <button type="button" onclick="openPenaltyArena()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow border border-indigo-200 cursor-pointer">⚽ دخول ساحة الترجيح</button>
+                                <label class="text-[11px] text-emerald-300 font-bold block mb-1">معاينة الملعب المباشر:</label>
+                                <button type="button" onclick="openPenaltyArena()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-2 px-3 rounded-xl text-xs shadow border border-indigo-200 cursor-pointer">⚽ دخول الملعب 3D</button>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                            <button type="button" onclick="nextPenaltyQuestion()" class="bg-purple-600 hover:bg-purple-500 text-white font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">🎲 توليد سؤال ترجيح جديد</button>
-                            <button type="button" onclick="resetPenaltyScores()" class="bg-slate-800 hover:bg-slate-700 text-amber-200 font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">🔄 تصفير أهداف الترجيح</button>
-                            <button type="button" onclick="pushStateToCloud('✅ تم حفظ وتعميم إعدادات ركلات الترجيح!')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs cursor-pointer">💾 حفظ وتعميم</button>
+                            <button type="button" onclick="nextPenaltyQuestion()" class="bg-purple-600 hover:bg-purple-500 text-white font-black py-2 px-3 rounded-xl text-xs cursor-pointer">🎲 توليد سؤال ترجيح جديد</button>
+                            <button type="button" onclick="resetPenaltyScores()" class="bg-slate-800 hover:bg-slate-700 text-amber-200 font-black py-2 px-3 rounded-xl text-xs cursor-pointer">🔄 تصفير أهداف الترجيح</button>
+                            <button type="button" onclick="pushStateToCloud('✅ تم حفظ وتعميم إعدادات ركلات الترجيح!')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-3 rounded-xl text-xs cursor-pointer">💾 حفظ وتعميم</button>
                         </div>
 
                         <div class="bg-white text-slate-950 p-3 rounded-xl border-2 border-amber-400 text-xs md:text-sm font-black">
@@ -1026,8 +1467,17 @@
         }
 
         function togglePenaltyLiveStatus() {
-            state.isPenaltyLive = !state.isPenaltyLive;
-            writeFastOpenDirect(state.isPenaltyLive ? "🟢 تم فتح الجولة (ركلات الترجيح مفتوحة للطلاب)!" : "🔴 تم إغلاق ركلات الترجيح!");
+            const nextState = !state.isPenaltyLive;
+            state.isPenaltyLive = nextState;
+            if (nextState) {
+                // Mutual exclusion: opening Penalty closes Points Championship automatically
+                state.isPointsLive = false;
+                state.pointsRoundOpen = false;
+                playPenaltyWhistleSound();
+                pushStateToCloud("🟢 تم فتح ركلات الترجيح (وأُغلقت بطولة النقاط تلقائياً)!");
+            } else {
+                pushStateToCloud("🔴 تم إغلاق ركلات الترجيح!");
+            }
         }
 
         function onChangePenaltyTarget(val) {
@@ -1047,22 +1497,55 @@
         function scorePenaltyTeam(team) {
             if (team === 'A') state.penaltyScoreA++;
             else state.penaltyScoreB++;
+            playPenaltyGoalSound();
             playGoalCelebrationAudioAndVisuals();
             if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
             else renderPenaltyArena();
-            pushStateToCloud(`⚽ هدف للفريق ${team}!`);
+            pushStateToCloud(`⚽ هدف رائع للفريق ${team === 'A' ? state.penaltyTeamAName : state.penaltyTeamBName}!`);
         }
 
         function answerPenaltyQuestion(chosenIdx) {
             const q = state.penaltyCurrentQuestion;
             if (!q) return;
-            if (Number(chosenIdx) === Number(q.correctIndex)) {
-                alert("✅ إجابة صحيحة! يمكنك تسجيل الهدف.");
-                playGoalCelebrationAudioAndVisuals();
-            } else {
-                alert(`❌ إجابة غير صحيحة. الصحيحة هي: (${q.options[Number(q.correctIndex) || 0]})`);
+            const ball = document.getElementById('match-ball');
+            const keeper = document.getElementById('goalkeeper');
+            const shooter = document.getElementById('shooter-player');
+            const isCorrect = (Number(chosenIdx) === Number(q.correctIndex));
+
+            if (shooter) shooter.style.transform = "translateY(-18px)";
+            if (ball) {
+                if (chosenIdx === 0) { ball.style.top = "26px"; ball.style.left = "20%"; }
+                else if (chosenIdx === 1) { ball.style.top = "26px"; ball.style.left = "80%"; }
+                else if (chosenIdx === 2) { ball.style.top = "105px"; ball.style.left = "24%"; }
+                else { ball.style.top = "105px"; ball.style.left = "76%"; }
             }
-            nextPenaltyQuestion();
+
+            if (isCorrect) {
+                if (keeper) { keeper.style.top = "55px"; keeper.style.left = "45%"; }
+                if (state.penaltyCurrentShooterTeam === 'B') state.penaltyScoreB++;
+                else state.penaltyScoreA++;
+                playPenaltyGoalSound();
+                playGoalCelebrationAudioAndVisuals();
+                speakFaresAwad("يا سلام يا سلام! جوووووووول صاروخي من البطل " + (state.penaltyCurrentShooter || myStudentName) + "!");
+                pushStateToCloud(`⚽ جوووول! سجل (${state.penaltyCurrentShooter || myStudentName}) هدفاً!`);
+                setTimeout(() => {
+                    alert("🎉 جووووول! إجابة صحيحة وتسديدة رائعة في الشباك!");
+                    advanceToNextPenaltyShooter();
+                    if (state.view === 'penalty') renderPenaltyArena();
+                }, 1400);
+            } else {
+                if (keeper) {
+                    keeper.style.top = chosenIdx < 2 ? "30px" : "95px";
+                    keeper.style.left = chosenIdx % 2 === 0 ? "24%" : "72%";
+                }
+                playPenaltySaveSound();
+                speakFaresAwad("أمسكها حارس المرمى ببراعة! تصدي مذهل!");
+                setTimeout(() => {
+                    alert(`❌ تصدى لها الحارس! الإجابة الصحيحة هي: (${q.options[Number(q.correctIndex) || 0]})`);
+                    advanceToNextPenaltyShooter();
+                    if (state.view === 'penalty') renderPenaltyArena();
+                }, 1500);
+            }
         }
 
         function nextPenaltyQuestion() {
@@ -1074,7 +1557,7 @@
         }
 
         function openStudentLoginModal() {
-            const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
+            const pointsOpenNow = Boolean((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive);
             if (!pointsOpenNow) {
                 alert("🔴 المعلم مغلق اللعبة حالياً!");
                 return;
@@ -1129,9 +1612,12 @@
         }
 
         function togglePointsLiveStatus() {
-            const nextOpen = !(state.isPointsLive || state.pointsRoundOpen);
+            const nextOpen = !((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive);
             state.isPointsLive = nextOpen;
             state.pointsRoundOpen = nextOpen;
+            if (nextOpen) {
+                state.isPenaltyLive = false;
+            }
             writeFastOpenDirect(nextOpen ? "🟢 تم فتح الجولة (بطولة جمع النقاط مفتوحة للطلاب)!" : "🔴 تم إغلاق بطولة جمع النقاط!");
         }
 
@@ -1217,7 +1703,6 @@
                 const ptsEach = derivePointsPerQuestionFromCount(qInRound);
                 const isCurrent = (Number(state.currentChampionshipRound) === rNum);
                 const assignedCount = (state.roundAssignedQuestions[rNum] && Array.isArray(state.roundAssignedQuestions[rNum])) ? state.roundAssignedQuestions[rNum].length : 0;
-                const studentSolvedThisRound = myStudentName ? hasStudentSolvedRound(myStudentName, rNum) : false;
 
                 const dateControl = isTeacherEditable
                     ? buildHijriDateSelectorHTML(r, hDate)
@@ -1234,10 +1719,7 @@
                     : `<span class="text-[10px] font-bold text-emerald-300">${qInRound === 1 ? 'سؤال واحد (3 ن)' : qInRound === 2 ? 'سؤالان (1.5 ن لكل سؤال)' : `${qInRound} أسئلة (${ptsEach} ن)`}</span>`;
 
                 const badgesHtml = isStudentView
-                    ? `
-                        ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-black">الجارية</span>' : ''}
-                        ${myStudentName ? `<span class="text-[10px] ${studentSolvedThisRound ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-200'} px-2 py-0.5 rounded font-black">${studentSolvedThisRound ? '✓ تم الحل' : 'متاحة بوقتها'}</span>` : ''}
-                      `
+                    ? `${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-black">الجارية</span>' : ''}`
                     : `
                         <span class="bg-purple-900/80 text-purple-200 px-2 py-0.5 rounded text-[10px] font-bold">أسئلة مسندة: ${assignedCount}</span>
                         ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-black">الجارية</span>' : ''}
@@ -1299,8 +1781,8 @@
             return `
                 <div class="bg-slate-950/85 border border-sky-400/40 rounded-xl p-3 space-y-2 text-right">
                     <div class="flex justify-between items-center flex-wrap gap-1">
-                        <span class="text-xs font-black text-sky-300">📅 جدول جولات البطولة (${count} جولات) بالتاريخ الهجري وبداية ونهاية الجولة:</span>
-                        <span class="text-[10px] text-emerald-300 font-bold">تبدأ ${startLbl} وتنتهي ${endLbl} في التاريخ نفسه</span>
+                        <span class="text-xs font-black text-sky-300">📅 مواعيد جولات البطولة (${count} جولات) بالتاريخ الهجري وبداية ونهاية الجولة:</span>
+                        <span class="text-[10px] text-emerald-300 font-bold">تبدأ ${startLbl} وتنتهي ${endLbl}</span>
                     </div>
                     ${presetBar}
                     <div class="space-y-1.5">${rows}</div>
@@ -1619,14 +2101,56 @@
             showToast(`❓ تم تحديد (${chosenQ}) ${chosenQ === 1 ? 'سؤال ← 3 نقاط' : chosenQ === 2 ? 'سؤالان ← 1.5 نقطة' : 'أسئلة'}.`);
         }
 
+        /* =========================================================
+           مسطرة النقاط الموحدة (تظهر بنفس الشكل والكرة الملونة للمعلم والطالب)
+           ========================================================= */
+        function buildPointsRulerHTML(studentName) {
+            ensurePointsDefaults();
+            const pts = Number(state.studentPoints[studentName] || 0);
+            const sColor = state.studentColors[studentName] || '#2563eb';
+            const totalRounds = Math.max(1, Number(state.totalChampionshipRounds) || 1);
+            const maxPts = Math.max(3, totalRounds * 3);
+            const pct = Math.min(100, Math.max(0, (pts / maxPts) * 100));
+
+            let topLabelsHtml = '';
+            for (let step = 1; step <= totalRounds; step++) {
+                const milestone = step * 3;
+                const reached = pts >= milestone;
+                const stepPct = (milestone / maxPts) * 100;
+                topLabelsHtml += `
+                    <div class="flex flex-col items-center -translate-x-1/2" style="position:absolute; right:${100 - stepPct}%; top:0;">
+                        <span class="text-[10px] font-black ${reached ? 'text-amber-300' : 'text-slate-400'}">${milestone} ن</span>
+                        <span class="w-0.5 h-2 ${reached ? 'bg-amber-300' : 'bg-slate-600'}"></span>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="bg-slate-950/90 rounded-xl border border-white/15 px-3 pt-6 pb-2.5 relative">
+                    <div class="relative h-5 w-full mb-1">
+                        <div style="position:absolute; right:100%; top:0;" class="translate-x-1/2 text-[9px] font-bold text-slate-400">0</div>
+                        ${topLabelsHtml}
+                    </div>
+                    <div class="relative h-3.5 w-full bg-slate-800 rounded-full border border-white/20 overflow-visible">
+                        <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background-color:${sColor}; opacity:0.85;"></div>
+                        <div class="w-5 h-5 rounded-full border-2 border-white shadow-lg transition-all duration-500 flex items-center justify-center text-[8px] font-black text-white"
+                             style="position:absolute; top:50%; right:${Math.min(98, Math.max(2, pct))}%; transform:translate(50%, -50%); background-color:${sColor}; box-shadow: 0 0 10px ${sColor};"
+                             title="${studentName}: ${pts} نقطة">●</div>
+                    </div>
+                </div>
+            `;
+        }
+
         function openCompetitorsModal(isStudentView = false) {
             ensurePointsDefaults();
             const rankedWithTies = getRankedCompetitorsWithTies();
             const titleEl = document.getElementById('competitors-modal-title');
+            const totalMaxPts = Math.max(3, Number(state.totalChampionshipRounds || 1) * 3);
+
             if (titleEl) {
                 titleEl.innerText = isStudentView
-                    ? `🏆 المتنافسون — الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) وحالة الحل`
-                    : "📊 ترتيب المتنافسين وجدول الجولات الهجرية";
+                    ? `🏆 المتنافسون — مسطرة التقدم (من ${totalMaxPts} نقطة • ${state.totalChampionshipRounds} جولات)`
+                    : `📊 متابعة المتنافسين — مسطرة التقدم (من ${totalMaxPts} نقطة • ${state.totalChampionshipRounds} جولات)`;
             }
 
             const rowsHtml = rankedWithTies.map((item) => {
@@ -1637,26 +2161,31 @@
 
                 const statusBadge = isStudentView
                     ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${item.solvedCurrent ? 'bg-emerald-600 text-white' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'}">${item.solvedCurrent ? '✓ تم الحل' : 'لم يحل بعد'}</span>`
-                    : '';
+                    : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${item.solvedCurrent ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}">${item.solvedCurrent ? '✓ شارك' : 'لم يشارك'}</span>`;
 
                 return `
-                    <div class="p-2.5 rounded-xl border-2 flex items-center justify-between gap-2 text-xs flex-wrap" style="${rowStyle}">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-6 h-6 rounded-full flex items-center justify-center font-black text-[11px] border ${isMe ? 'bg-amber-400 text-slate-950 border-amber-200' : 'bg-slate-950 text-amber-300 border-white/25'}">${item.rank}</span>
-                            <span class="w-4 h-4 rounded-full border border-white shrink-0" style="background:${item.color}"></span>
-                            <span class="font-black ${isMe ? 'text-amber-300' : 'text-white'} truncate">${item.name}${isMe ? ' (أنت)' : ''}</span>
+                    <div class="p-2.5 rounded-xl border-2 space-y-2 text-xs" style="${rowStyle}">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-6 h-6 rounded-full flex items-center justify-center font-black text-[11px] border ${isMe ? 'bg-amber-400 text-slate-950 border-amber-200' : 'bg-slate-950 text-amber-300 border-white/25'}">${item.rank}</span>
+                                <span class="w-4 h-4 rounded-full border-2 border-white shrink-0 shadow" style="background:${item.color}"></span>
+                                <span class="font-black ${isMe ? 'text-amber-300' : 'text-white'} truncate">${item.name}${isMe ? ' (أنت)' : ''}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${statusBadge}
+                                <span class="font-black text-amber-300 bg-black/50 px-2.5 py-0.5 rounded-full border border-amber-400/40">${item.pts} / ${totalMaxPts} نقطة</span>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            ${statusBadge}
-                            <span class="font-black text-amber-300">${item.pts} نقطة</span>
-                        </div>
+                        ${buildPointsRulerHTML(item.name)}
                     </div>
                 `;
             }).join('');
 
             document.getElementById('competitors-modal-body').innerHTML = `
-                ${buildPointsRoundsScheduleHTML(false, isStudentView)}
-                <div class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">${rowsHtml}</div>
+                <div class="bg-slate-900/90 border border-amber-400/40 rounded-xl p-2.5 text-center text-xs font-bold text-emerald-300">
+                    كل جولة = 3 نقاط • عدد الجولات المحددة: <span class="text-amber-300 font-black">${state.totalChampionshipRounds}</span> • المجموع الكلي للمسطرة: <span class="text-amber-300 font-black">${totalMaxPts} نقطة</span>
+                </div>
+                <div class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">${rowsHtml}</div>
             `;
             document.getElementById('competitors-modal').classList.remove('hidden');
         }
@@ -1841,26 +2370,6 @@
             return { ranked, first, second, gap, achievedSixGap: (first.pts > 0 && gap >= 6) };
         }
 
-        function buildPointsRulerHTML(studentName) {
-            ensurePointsDefaults();
-            const pts = Number(state.studentPoints[studentName] || 0);
-            const sColor = state.studentColors[studentName] || '#2563eb';
-            const maxPts = Math.max(3, Number(state.pointsTarget) || (state.totalChampionshipRounds * 3));
-            const stepsCount = Math.max(1, Math.floor(maxPts / 3));
-            let stepsHtml = '';
-            for (let step = 1; step <= stepsCount; step++) {
-                const milestone = step * 3;
-                const reached = pts >= milestone;
-                stepsHtml += `
-                    <div class="flex flex-col items-center gap-0.5 shrink-0">
-                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black border ${reached ? 'text-white border-white' : 'bg-slate-950 text-slate-500 border-white/15'}" style="${reached ? 'background-color:' + sColor : ''}">${reached ? '●' : milestone}</span>
-                        <span class="text-[9px] font-bold ${reached ? 'text-amber-300' : 'text-slate-500'}">${milestone}</span>
-                    </div>
-                `;
-            }
-            return `<div class="flex items-center gap-1.5 overflow-x-auto py-1 px-1.5 bg-slate-950/80 rounded-xl border border-white/10">${stepsHtml}</div>`;
-        }
-
         function buildPointsMatrixAndLeaderboardHTML(isTeacherView = false, isStudentView = false) {
             ensurePointsDefaults();
             const rankedWithTies = getRankedCompetitorsWithTies();
@@ -1868,29 +2377,21 @@
             const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
             const activePtsEach = derivePointsPerQuestionFromCount(activeQCount);
 
-            const topBoardHtml = rankedWithTies.slice(0, 6).map((item) => {
-                const isMe = isStudentView && myStudentName && item.name === myStudentName;
-                const cardStyle = isMe
-                    ? `border-color:#facc15; background-color:rgba(250, 204, 21, 0.16);`
-                    : `border-color:${item.color}66; background-color:rgba(2, 6, 23, 0.92);`;
-
-                return `
-                    <div class="border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs" style="${cardStyle}">
-                        <div class="flex items-center gap-2 truncate">
-                            <span class="w-5 h-5 rounded-full font-black flex items-center justify-center text-[10px] ${isMe ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-amber-300 border border-white/20'}">${item.rank}</span>
-                            <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${item.color}"></span>
-                            <span class="font-bold ${isMe ? 'text-amber-300 font-black' : 'text-white'} truncate">${item.name}${isMe ? ' (أنت)' : ''}</span>
-                        </div>
-                        <span class="font-black text-amber-300">${item.pts} ن</span>
+            const topBoardHtml = rankedWithTies.slice(0, 6).map((item) => `
+                <div class="border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs" style="border-color:${item.color}66; background-color:rgba(2, 6, 23, 0.92);">
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="w-5 h-5 rounded-full font-black flex items-center justify-center text-[10px] bg-slate-900 text-amber-300 border border-white/20">${item.rank}</span>
+                        <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${item.color}"></span>
+                        <span class="font-bold text-white truncate">${item.name}</span>
                     </div>
-                `;
-            }).join('');
+                    <span class="font-black text-amber-300">${item.pts} ن</span>
+                </div>
+            `).join('');
 
             const rowsHtml = rankedWithTies.map((item) => {
                 const s = item.name;
                 const sColor = item.color;
                 const sPts = item.pts;
-                const isMe = isStudentView && myStudentName && s === myStudentName;
 
                 const teacherActions = isTeacherView ? `
                     <div class="flex items-center gap-1 shrink-0">
@@ -1900,24 +2401,15 @@
                     </div>
                 ` : '';
 
-                const studentSolvedBadge = isStudentView
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${item.solvedCurrent ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 border border-white/15'}">${item.solvedCurrent ? '✓ تم الحل' : 'لم يحل بعد'}</span>`
-                    : '';
-
-                const rowBoxStyle = isMe
-                    ? `border-color:#facc15; background-color:rgba(250, 204, 21, 0.14);`
-                    : `border-color:${sColor}66; background-color:rgba(15, 23, 42, 0.92);`;
-
                 return `
-                    <div class="border-2 rounded-xl p-2 space-y-1.5 text-right" style="${rowBoxStyle}">
+                    <div class="border-2 rounded-xl p-2 space-y-1.5 text-right" style="border-color:${sColor}66; background-color:rgba(15, 23, 42, 0.92);">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-[11px] font-black w-5 text-center ${isMe ? 'text-amber-300' : 'text-amber-200'}">${item.rank}</span>
+                                <span class="text-[11px] font-black w-5 text-center text-amber-200">${item.rank}</span>
                                 <span class="w-4 h-4 rounded-full border border-white shrink-0" style="background:${sColor}"></span>
-                                <span class="text-xs font-black ${isMe ? 'text-amber-300' : 'text-white'} truncate">${s}${isMe ? ' (أنت)' : ''}</span>
+                                <span class="text-xs font-black text-white truncate">${s}</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                ${studentSolvedBadge}
                                 <span class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black px-2.5 py-0.5 rounded-full text-xs">${sPts} نقطة</span>
                                 ${teacherActions}
                             </div>
@@ -1927,20 +2419,11 @@
                 `;
             }).join('');
 
-            const topSummaryBar = isStudentView ? `
-                <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center text-xs font-bold text-emerald-300">
-                    جدول ترتيب البطولة والمتنافسين • عدد الجولات: <span class="text-sky-300 font-black">${state.totalChampionshipRounds}</span> • نقاط الجولة: <span class="text-amber-300 font-black">${activePtsEach} ن/سؤال</span>
-                </div>
-            ` : `
-                <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center text-xs font-bold text-emerald-300">
-                    الأول: <span class="text-amber-300 font-black">${first.name} (${first.pts} ن)</span> • الفارق عن الثاني (${second.name}: ${second.pts}): <span class="text-amber-300 font-black">${gap}</span> ${achievedSixGap ? '🏆' : ''} • عدد الجولات: <span class="text-sky-300 font-black">${state.totalChampionshipRounds}</span> • نقاط البطولة: <span class="text-sky-300 font-black">${state.pointsTarget}</span> (${activePtsEach} ن/سؤال)
-                </div>
-            `;
-
             return `
                 <div class="space-y-3">
-                    ${topSummaryBar}
-                    ${buildPointsRoundsScheduleHTML(false, isStudentView)}
+                    <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-2 text-center text-xs font-bold text-emerald-300">
+                        الأول: <span class="text-amber-300 font-black">${first.name} (${first.pts} ن)</span> • الفارق عن الثاني (${second.name}: ${second.pts}): <span class="text-amber-300 font-black">${gap}</span> ${achievedSixGap ? '🏆' : ''} • عدد الجولات: <span class="text-sky-300 font-black">${state.totalChampionshipRounds}</span> • نقاط البطولة: <span class="text-sky-300 font-black">${state.pointsTarget}</span> (${activePtsEach} ن/سؤال)
+                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">${topBoardHtml}</div>
                     <div class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">${rowsHtml}</div>
                 </div>
@@ -1967,13 +2450,14 @@
             const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
             const activePtsEach = derivePointsPerQuestionFromCount(activeQCount);
             const activeHijri = state.hijriRoundDates[state.currentChampionshipRound - 1] || `${state.currentChampionshipRound}/7`;
-            const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
+            const pointsOpenNow = Boolean((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive);
 
             document.getElementById('left-wing-team').innerHTML = `
                 <div class="p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-center space-y-2">
                     <h4 class="font-black text-xs text-amber-300">⭐ بطولة جمع النقاط</h4>
                     <p class="text-xl font-black text-white">نقاط البطولة: ${state.pointsTarget}</p>
                     <p class="text-[11px] text-emerald-300">الجولة ${state.currentChampionshipRound}/${state.totalChampionshipRounds} (${activeHijri} هـ)</p>
+                    <button type="button" onclick="openCompetitorsModal(false)" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2 rounded-xl text-xs shadow cursor-pointer">📊 متابعة المتنافسين والمسطرة</button>
                     <button type="button" onclick="randomizeStudentColors()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-black py-2 rounded-xl text-xs cursor-pointer">🎨 توزيع الألوان عشوائياً</button>
                 </div>
             `;
@@ -2003,6 +2487,7 @@
                             <p class="text-xs text-emerald-300 font-bold">مراجعة شاملة للإسلامية ولغتي - الفصل الدراسي الأول</p>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="openCompetitorsModal(false)" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">📊 المتنافسون</button>
                             <button type="button" onclick="randomizeStudentColors()" class="bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow cursor-pointer">🎨 ألوان عشوائية</button>
                             <button type="button" onclick="renderPenaltyTeacherMode()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border border-indigo-200 cursor-pointer">⚽ الترجيح</button>
                             <button type="button" onclick="togglePointsLiveStatus()" class="${pointsOpenNow ? 'bg-emerald-600 border-emerald-200' : 'bg-rose-600 border-rose-200'} text-white px-3 py-1.5 rounded-xl text-xs font-black shadow border cursor-pointer">
@@ -2092,6 +2577,7 @@
             ensurePointsDefaults();
             state.pointsRoundOpen = true;
             state.isPointsLive = true;
+            state.isPenaltyLive = false;
             state.pointsRoundNumber = state.currentChampionshipRound;
             writeFastOpenDirect("🟢 تم فتح الجولة فوراً للطلاب!");
 
@@ -2152,6 +2638,7 @@
         }
 
         function resetPointsChampionship() {
+            if (!confirm("⚠️ هل أنت متأكد من تصفير جميع نقاط الطلاب في البطولة؟")) return;
             ensurePointsDefaults();
             studentsList.forEach(s => { state.studentPoints[s] = 0; });
             state.pointsAnsweredThisRound = {};
@@ -2167,8 +2654,14 @@
             pushStateToCloud("🔄 تم تصفير النقاط!");
         }
 
+        /* =========================================================
+           شاشة الطالب في بطولة جمع النقاط:
+           - أعلى اليمين: بيانات الطالب نفسه (اسمه، لونه، نقاطه من مجموع نقاط الجولات)
+           - الوسط: الأسئلة/الإجابات وتحتها مواعيد الجولات الهجرية فقط (بدون أسماء الطلاب أو حالات الحل)
+           - اليسار: أيقونة «المتنافسون» وتفتح المسطرة الكاملة بالألوان
+           ========================================================= */
         function renderStudentPointsArena() {
-            const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
+            const pointsOpenNow = Boolean((state.isPointsLive || state.pointsRoundOpen) && !state.isPenaltyLive);
             if (!pointsOpenNow) { renderHome(); return; }
             if (!myStudentName) { openStudentLoginModal(); return; }
             state.view = 'student';
@@ -2177,31 +2670,33 @@
 
             const myColor = state.studentColors[myStudentName] || '#2563eb';
             const myPts = Number(state.studentPoints[myStudentName] || 0);
+            const totalMaxPts = Math.max(3, Number(state.totalChampionshipRounds || 1) * 3);
             const alreadyAnswered = hasStudentSolvedRound(myStudentName, state.currentChampionshipRound);
             const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
             const activePtsEach = derivePointsPerQuestionFromCount(activeQCount);
             const activeHijri = state.hijriRoundDates[state.currentChampionshipRound - 1] || `${state.currentChampionshipRound}/7`;
             const startLbl = state.roundStartTimeLabel || "12:00 ص";
             const endLbl = state.roundEndTimeLabel || "11:59 م";
+            const dateValid = isRoundDateStartedAndValid(state.currentChampionshipRound);
             const inScheduledTime = isCurrentTimeWithinRoundWindow();
 
             document.getElementById('left-wing-team').innerHTML = `
                 <div class="p-3 rounded-2xl border-2 text-center space-y-1.5" style="background:${myColor}33; border-color:${myColor}">
                     <p class="text-xs font-black text-white">لونك</p>
-                    <div class="w-10 h-10 rounded-full mx-auto my-1.5 border-2 border-white" style="background:${myColor}"></div>
-                    <p class="text-2xl font-black text-amber-300">${myPts} نقطة</p>
+                    <div class="w-10 h-10 rounded-full mx-auto my-1.5 border-2 border-white shadow-lg" style="background:${myColor}"></div>
+                    <p class="text-2xl font-black text-amber-300">${myPts} <span class="text-sm text-white">/ ${totalMaxPts} نقطة</span></p>
                     <p class="text-[11px] text-emerald-200 font-bold">الجولة ${state.currentChampionshipRound} من ${state.totalChampionshipRounds}</p>
                 </div>
             `;
 
             document.getElementById('right-wing-team').innerHTML = `
                 <div class="p-3 rounded-2xl border-2 border-amber-400/60 bg-black/45 text-center space-y-2.5">
-                    <p class="text-xs font-black text-amber-300">👥 المتنافسون وحالة الحل</p>
+                    <p class="text-xs font-black text-amber-300">👥 المتنافسون ومساطر التقدم</p>
                     <p class="text-xs font-bold text-emerald-300">الجولة ${state.currentChampionshipRound} من ${state.totalChampionshipRounds}</p>
                     <button type="button" onclick="openCompetitorsModal(true)" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs shadow border border-amber-100 cursor-pointer flex items-center justify-center gap-1.5">
                         <span>👥 المتنافسون</span>
                     </button>
-                    <p class="text-[11px] text-purple-200">عرض الترتيب ومن أحل ومن لم يحل في هذه الجولة</p>
+                    <p class="text-[11px] text-purple-200">عرض الترتيب ومساطر تقدم جميع الطلاب</p>
                 </div>
             `;
 
@@ -2235,8 +2730,9 @@
                 </div>
             ` : `
                 <div class="bg-black/60 border-2 border-amber-400/50 rounded-2xl p-4 text-center space-y-1.5">
-                    <p class="text-sm font-black text-amber-300">🔒 أسئلة الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) مخفية لحين حلول موعدها</p>
-                    <p class="text-xs text-emerald-300 font-bold">التاريخ: ${activeHijri} هـ • البداية: ${startLbl} ← النهاية: ${endLbl}</p>
+                    <p class="text-sm font-black text-amber-300">🔒 أسئلة الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) مخفية لحين حلول تاريخها وموعدها</p>
+                    <p class="text-xs text-emerald-300 font-bold">التاريخ المحدد: ${activeHijri} هـ • البداية: ${startLbl} ← النهاية: ${endLbl}</p>
+                    ${!dateValid ? '<p class="text-[11px] text-rose-300 font-bold">⏳ لم يحن التاريخ الهجري المحدد لبدء هذه الجولة بعد.</p>' : ''}
                 </div>
             `;
 
@@ -2246,7 +2742,7 @@
             box.innerHTML = `
                 <div class="space-y-3 text-white text-right">
                     <div class="border-2 py-2 px-3 rounded-xl text-xs md:text-sm font-black flex justify-between items-center shadow flex-wrap gap-2" style="background-color:${myColor}; border-color:#fff;">
-                        <span>⭐ البطل: <span class="text-amber-200 underline">${myStudentName}</span> | نقاطك: <span class="text-yellow-200">${myPts}</span></span>
+                        <span>⭐ البطل: <span class="text-amber-200 underline">${myStudentName}</span> | نقاطك: <span class="text-yellow-200">${myPts} / ${totalMaxPts}</span></span>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="bg-slate-950/85 text-amber-300 text-xs px-2.5 py-1 rounded-lg font-black">الجولة ${state.currentChampionshipRound} / ${state.totalChampionshipRounds}</span>
                             <button type="button" onclick="openCompetitorsModal(true)" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs px-2.5 py-1 rounded-lg font-black cursor-pointer">👥 المتنافسون</button>
@@ -2261,14 +2757,14 @@
                     </div>
 
                     ${questionsSectionHtml}
-                    ${buildPointsMatrixAndLeaderboardHTML(false, true)}
+                    ${buildPointsRoundsScheduleHTML(false, true)}
                     <div class="text-center"><button type="button" onclick="renderHome()" class="text-xs text-purple-300 underline pt-1 cursor-pointer">العودة للشاشة الرئيسية</button></div>
                 </div>
             `;
         }
 
         function submitStudentMultiPointsAnswer(qIdx, chosenIdx) {
-            if ((!state.isPointsLive && !state.pointsRoundOpen) || !isCurrentTimeWithinRoundWindow() || hasStudentSolvedRound(myStudentName, state.currentChampionshipRound)) return;
+            if ((!state.isPointsLive && !state.pointsRoundOpen) || state.isPenaltyLive || !isCurrentTimeWithinRoundWindow() || hasStudentSolvedRound(myStudentName, state.currentChampionshipRound)) return;
             ensurePointsDefaults();
             const qList = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : [state.pointsQuestion];
             const targetQ = qList[qIdx];
