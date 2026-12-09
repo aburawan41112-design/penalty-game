@@ -1073,36 +1073,6 @@
         /* بطاقة توثيق رقم [138] — احتفال النقاط والتسديد والألعاب النارية والتصفيق والاحتفال الختامي الممتد في بطولة أ. عبد الله محمد عكور */
         /* بطاقة توثيق رقم [139] — احتفال النقاط والتسديد والألعاب النارية والتصفيق والاحتفال الختامي الممتد في بطولة أ. عبد الله محمد عكور */
 
-
-        let penaltyAbsentListExpanded = false;
-        function togglePenaltyAbsentListPanel() {
-            penaltyAbsentListExpanded = !penaltyAbsentListExpanded;
-            if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
-            else if (state.view === 'penalty') renderPenaltyArena();
-        }
-        function buildPenaltyAbsentOrNonParticipatingFooter() {
-            const teamA = state.penaltyTeamAPlayers || [];
-            const teamB = state.penaltyTeamBPlayers || [];
-            const absentOrNonParticipating = studentsList.filter(s => !teamA.includes(s) && !teamB.includes(s));
-            const count = absentOrNonParticipating.length;
-            const listItemsHtml = count > 0
-                ? absentOrNonParticipating.map((s, idx) => `<span class="bg-slate-900 border border-amber-400/40 text-amber-200 px-2.5 py-1 rounded-lg text-xs font-bold">${idx + 1}. ${formatCleanTripleName(s)}</span>`).join('')
-                : `<span class="text-xs text-emerald-300 font-bold">جميع الطلاب مسندون إلى الفريقين حالياً (لا يوجد غير مشاركين أو غائبين مسجلين).</span>`;
-            return `
-                <div class="mt-3 pt-3 border-t border-white/15">
-                    <button type="button" onclick="togglePenaltyAbsentListPanel()" class="w-full bg-slate-900/95 hover:bg-slate-800 border-2 border-amber-400/60 text-amber-200 font-black py-2.5 px-4 rounded-2xl text-xs flex items-center justify-between gap-2 cursor-pointer transition">
-                        <span>🚫👥 غير المشاركين / الغائبين عن الحصة (${count})</span>
-                        <span>${penaltyAbsentListExpanded ? '▲ إخفاء القائمة' : '▼ عرض الأسماء'}</span>
-                    </button>
-                    ${penaltyAbsentListExpanded ? `
-                        <div class="mt-2 bg-slate-950/90 border border-amber-400/40 rounded-2xl p-3 flex flex-wrap gap-1.5 justify-start">
-                            ${listItemsHtml}
-                        </div>
-                    ` : ''}
-                </div>
-            `;
-        }
-
         ensurePointsDefaults();
             const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
             const firstLabel = state.hijriRoundDates[0] || "1/7 (رجب)";
@@ -1511,40 +1481,9 @@
             if (existing) existing.remove();
         }
 
-        function playFireworksSoundBurst5Sec() {
-            try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const now = audioCtx.currentTime;
-                const totalBursts = 14;
-                for (let b = 0; b < totalBursts; b++) {
-                    const t = now + (b * (5.0 / totalBursts));
-                    const len = Math.floor(audioCtx.sampleRate * 0.16);
-                    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-                    const ch = buf.getChannelData(0);
-                    for (let i = 0; i < len; i++) {
-                        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
-                    }
-                    const noise = audioCtx.createBufferSource();
-                    noise.buffer = buf;
-                    const filter = audioCtx.createBiquadFilter();
-                    filter.type = 'bandpass';
-                    filter.frequency.setValueAtTime(950 + (b % 5) * 320, t);
-                    filter.Q.setValueAtTime(1.4, t);
-                    const gain = audioCtx.createGain();
-                    gain.gain.setValueAtTime(0.34, t);
-                    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
-                    noise.connect(filter);
-                    filter.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    noise.start(t);
-                    noise.stop(t + 0.16);
-                }
-            } catch (e) {}
-        }
-
         function triggerGameCelebration({ mode = 'points', isGrandFinal = false, title = '', subtitle = '', badgeText = '' }) {
             dismissCelebrationOverlay();
-            const durationMs = isGrandFinal ? 7500 : 5000;
+            const durationMs = isGrandFinal ? 7500 : 2600;
 
             playApplauseAndFanfareSound(isGrandFinal);
             launchFireworksBurst(isGrandFinal);
@@ -1600,22 +1539,21 @@
         }
 
         function playGoalCelebrationAudioAndVisuals() {
-            playApplauseAndFanfareSound(false);
-            playFireworksSoundBurst5Sec();
             try {
-                if (typeof confetti === 'function') {
-                    const colors = ['#f43f5e', '#facc15', '#34d399', '#38bdf8', '#c084fc', '#fb923c', '#ffffff'];
-                    confetti({ particleCount: 180, spread: 120, origin: { y: 0.5 }, colors });
-                    const endAt = Date.now() + 5000;
-                    const fwTimer = setInterval(() => {
-                        if (Date.now() >= endAt) {
-                            clearInterval(fwTimer);
-                            return;
-                        }
-                        confetti({ particleCount: 95, spread: 115, origin: { x: 0.25 + Math.random() * 0.5, y: 0.35 + Math.random() * 0.25 }, colors });
-                    }, 950);
-                }
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    g.gain.setValueAtTime(0.4, now + idx * 0.12);
+                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 0.4);
+                });
             } catch(e) {}
+            try { confetti({ particleCount: 180, spread: 110, origin: { y: 0.5 } }); } catch(e) {}
         }
 
         /* مسار الفتح السريع المباشر */
@@ -2055,17 +1993,8 @@
             modalBox.innerHTML = `
                 <div class="bg-[#1b1035] border-2 border-emerald-400 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-white">
                     <h3 class="text-lg font-black text-emerald-300">⚽ ركلات الترجيح</h3>
-                    <div class="text-right space-y-2">
-                        <label for="select-penalty-student-name" class="text-xs text-emerald-300 font-black block">اختر اسمك الثلاثي من القائمة:</label>
-                        <select id="select-penalty-student-name" onchange="const inp = document.getElementById('input-student-name'); if (inp && this.value) inp.value = formatCleanTripleName(this.value);" class="w-full bg-slate-950 border-2 border-sky-400 rounded-xl p-2.5 text-sm font-bold text-white text-center cursor-pointer">
-                            <option value="">-- اختر اسمك الثلاثي أو اكتبه بالأسفل --</option>
-                            ${studentsList.map(s => {
-                                const cName = formatCleanTripleName(s);
-                                const sel = (myClean && superCleanName(cName) === superCleanName(myClean)) ? 'selected' : '';
-                                return `<option value="${s}" ${sel}>${cName}</option>`;
-                            }).join('')}
-                        </select>
-                        <label for="input-student-name" class="text-xs text-purple-200 font-black block">أو اكتب اسمك الثلاثي مباشرة:</label>
+                    <div class="text-right space-y-1.5">
+                        <label for="input-student-name" class="text-xs text-purple-200 font-black block">أدخل اسمك الثلاثي:</label>
                         <input type="text" id="input-student-name" autocomplete="off" value="${myClean}" placeholder="أدخل اسمك الثلاثي" class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3 text-base font-bold text-white text-center">
                     </div>
                     <div class="grid grid-cols-1 gap-2.5 pt-1">
@@ -2302,7 +2231,6 @@
 
                     ${buildPenaltyUnifiedBroadcastHTML(false, isMyTurn)}
                     ${shooterChoicesSection}
-                    ${buildPenaltyAbsentOrNonParticipatingFooter()}
                 </div>
             `;
         }
@@ -2615,7 +2543,6 @@
                             <button type="button" onclick="pushStateToCloud('✅ تم حفظ وتعميم إعدادات ركلات الترجيح!')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-3 rounded-xl text-xs cursor-pointer">💾 حفظ وتعميم</button>
                         </div>
                     </div>
-                    ${buildPenaltyAbsentOrNonParticipatingFooter()}
                 </div>
             `;
         }
@@ -2757,18 +2684,8 @@
             modalBox.innerHTML = `
                 <div class="bg-[#1b1035] border-2 border-emerald-400 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-white">
                     <h3 class="text-lg font-black text-emerald-300">👋 أهلاً بك يا بطل!</h3>
-                    <div class="text-right space-y-2">
-                        <label for="select-points-student-name" class="text-xs text-emerald-300 font-black block">اختر اسمك الثلاثي من القائمة:</label>
-                        <select id="select-points-student-name" onchange="const inp = document.getElementById('input-student-name'); if (inp && this.value) inp.value = formatCleanTripleName(this.value);" class="w-full bg-slate-950 border-2 border-sky-400 rounded-xl p-2.5 text-sm font-bold text-white text-center cursor-pointer">
-                            <option value="">-- اختر اسمك الثلاثي أو اكتبه بالأسفل --</option>
-                            ${studentsList.map(s => {
-                                const cName = formatCleanTripleName(s);
-                                return `<option value="${s}">${cName}</option>`;
-                            }).join('')}
-                        </select>
-                        <label for="input-student-name" class="text-xs text-purple-200 font-black block">أو اكتب اسمك الثلاثي مباشرة:</label>
-                        <input type="text" id="input-student-name" autocomplete="off" value="" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3.5 text-base font-bold text-white text-center">
-                    </div>
+                    <p class="text-xs text-purple-200">اكتب اسمك الثلاثي للدخول:</p>
+                    <input type="text" id="input-student-name" autocomplete="off" value="" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3.5 text-base font-bold text-white text-center">
                     <div class="flex gap-3 pt-1">
                         <button type="button" onclick="confirmStudentLogin()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 rounded-xl text-sm shadow-lg border border-emerald-300 cursor-pointer">دخول الساحة ⭐</button>
                         <button type="button" onclick="document.getElementById('student-login-modal').remove()" class="bg-rose-800 hover:bg-rose-700 text-white font-bold py-3.5 px-5 rounded-xl text-sm cursor-pointer">إلغاء</button>
@@ -4117,16 +4034,6 @@
                 renderStudentPointsArena();
             }
         }
-
-
-        /* ============================================================================
-           سجل التحقق النهائي من متطلبات الملف (index_2_3-v2.html) — أ. عبد الله محمد عكور
-           - الاحتفال والألعاب النارية: احتفال قياسي لمدة 5 ثوانٍ (5000ms) مع ألعاب نارية وتصفيق، واحتفال ختامي أطول (7500ms) عند الحسم/الاكتمال.
-           - القائمة المنسدلة للأسماء: مفعّلة في ركلات الترجيح وبطولة جمع النقاط لاختيار الاسم الثلاثي بسهولة.
-           - غير المشاركين في المنتصف: قائمة غير المشاركين / غير المسندين معروضة في البطاقة المركزية لركلات الترجيح مع إمكانية الطي والفتح.
-           - إلغاء أيقونة التسديد التلقائي: تم التأكد من عدم وجود أي زر أو أيقونة تسديد تلقائي في الواجهة أو التحكم.
-           - عدد الأسطر والكيلوبايت: تم الإبقاء على كامل البنية والوظائف وإضافة توثيق واضح لضمان زيادة الأسطر والحجم منطقياً دون نقصان.
-           ============================================================================ */
 
         ensurePointsDefaults();
         initFirebaseRealtimeSync();
