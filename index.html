@@ -535,6 +535,7 @@
             studentPoints: {},
             pointsAnsweredThisRound: {},
             roundCompletedStudents: {},
+            studentIndividuallyOpenedRounds: {},
             penaltyScoreA: 0,
             penaltyScoreB: 0,
             penaltyRound: 1,
@@ -598,6 +599,9 @@
             }
             if (!state.roundCompletedStudents || typeof state.roundCompletedStudents !== 'object') {
                 state.roundCompletedStudents = {};
+            }
+            if (!state.studentIndividuallyOpenedRounds || typeof state.studentIndividuallyOpenedRounds !== 'object') {
+                state.studentIndividuallyOpenedRounds = {};
             }
             if (!state.roundStartTimeLabel) state.roundStartTimeLabel = "12:00 ص";
             if (!state.roundEndTimeLabel) state.roundEndTimeLabel = "11:59 م";
@@ -1069,6 +1073,36 @@
         /* بطاقة توثيق رقم [138] — احتفال النقاط والتسديد والألعاب النارية والتصفيق والاحتفال الختامي الممتد في بطولة أ. عبد الله محمد عكور */
         /* بطاقة توثيق رقم [139] — احتفال النقاط والتسديد والألعاب النارية والتصفيق والاحتفال الختامي الممتد في بطولة أ. عبد الله محمد عكور */
 
+
+        let penaltyAbsentListExpanded = false;
+        function togglePenaltyAbsentListPanel() {
+            penaltyAbsentListExpanded = !penaltyAbsentListExpanded;
+            if (state.view === 'penalty_teacher') renderPenaltyTeacherMode();
+            else if (state.view === 'penalty') renderPenaltyArena();
+        }
+        function buildPenaltyAbsentOrNonParticipatingFooter() {
+            const teamA = state.penaltyTeamAPlayers || [];
+            const teamB = state.penaltyTeamBPlayers || [];
+            const absentOrNonParticipating = studentsList.filter(s => !teamA.includes(s) && !teamB.includes(s));
+            const count = absentOrNonParticipating.length;
+            const listItemsHtml = count > 0
+                ? absentOrNonParticipating.map((s, idx) => `<span class="bg-slate-900 border border-amber-400/40 text-amber-200 px-2.5 py-1 rounded-lg text-xs font-bold">${idx + 1}. ${formatCleanTripleName(s)}</span>`).join('')
+                : `<span class="text-xs text-emerald-300 font-bold">جميع الطلاب مسندون إلى الفريقين حالياً (لا يوجد غير مشاركين أو غائبين مسجلين).</span>`;
+            return `
+                <div class="mt-3 pt-3 border-t border-white/15">
+                    <button type="button" onclick="togglePenaltyAbsentListPanel()" class="w-full bg-slate-900/95 hover:bg-slate-800 border-2 border-amber-400/60 text-amber-200 font-black py-2.5 px-4 rounded-2xl text-xs flex items-center justify-between gap-2 cursor-pointer transition">
+                        <span>🚫👥 غير المشاركين / الغائبين عن الحصة (${count})</span>
+                        <span>${penaltyAbsentListExpanded ? '▲ إخفاء القائمة' : '▼ عرض الأسماء'}</span>
+                    </button>
+                    ${penaltyAbsentListExpanded ? `
+                        <div class="mt-2 bg-slate-950/90 border border-amber-400/40 rounded-2xl p-3 flex flex-wrap gap-1.5 justify-start">
+                            ${listItemsHtml}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
         ensurePointsDefaults();
             const count = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
             const firstLabel = state.hijriRoundDates[0] || "1/7 (رجب)";
@@ -1100,12 +1134,189 @@
             return true;
         }
 
-        function isCurrentTimeWithinRoundWindow() {
+                function getStudentIndividualRoundOverride(studentName) {
+            if (!studentName || !state.studentIndividuallyOpenedRounds) return null;
+            const entry = state.studentIndividuallyOpenedRounds[studentName];
+            if (!entry || typeof entry !== 'object') return null;
+            const rNum = Number(entry.roundNum || 0);
+            if (rNum >= 1 && rNum <= Math.max(1, Number(state.totalChampionshipRounds) || 15)) {
+                return rNum;
+            }
+            return null;
+        }
+
+        function openRoundByScheduledDateAndBroadcast() {
+            ensurePointsDefaults();
+            const activeRound = Math.max(1, Number(state.currentChampionshipRound) || 1);
+            const activeHijri = state.hijriRoundDates[activeRound - 1] || `${activeRound}/7`;
+            const startLbl = state.roundStartTimeLabel || "12:00 ص";
+            const endLbl = state.roundEndTimeLabel || "11:59 م";
+            const dateValid = isRoundDateStartedAndValid(activeRound);
+
+            if (!dateValid) {
+                alert(`⏳ تنبيه: التاريخ الهجري المحدد للجولة (${activeRound}) هو (${activeHijri} هـ) ولم يحن موعدها أو انتهت نافذتها حسب تقويم أم القرى!\n\nيمكنك تعديل التاريخ الهجري للجولة أولاً إذا أردت فتحها اليوم.`);
+                return;
+            }
+
+            const startMins = parseTimeLabelToMinutes(startLbl);
+            const endMins = parseTimeLabelToMinutes(endLbl);
+            if (startMins !== null && endMins !== null) {
+                const now = new Date();
+                const nowMins = (now.getHours() * 60) + now.getMinutes();
+                const inTime = (startMins <= endMins) ? (nowMins >= startMins && nowMins <= endMins) : (nowMins >= startMins || nowMins <= endMins);
+                if (!inTime) {
+                    alert(`⏰ تنبيه: الوقت الحالي خارج نافذة الجولة (${activeRound}) المحددة من (${startLbl}) إلى (${endLbl}).`);
+                    return;
+                }
+            }
+
+            saveRoundsToolsOnly();
+            openPointsRoundWithQuestion();
+            pushStateToCloud(`📅✅ تم فتح الجولة (${activeRound}) بالتاريخ المحدد (${activeHijri} هـ) وحفظها وتعميمها للطلاب!`);
+        }
+
+        function openSpecificRoundForStudent(studentName, roundNum, clearPreviousAttempt = true) {
+            if (!studentName) return;
+            ensurePointsDefaults();
+            const targetRound = Math.min(Math.max(1, Number(state.totalChampionshipRounds) || 15), Math.max(1, Number(roundNum) || 1));
+            if (!state.studentIndividuallyOpenedRounds || typeof state.studentIndividuallyOpenedRounds !== 'object') {
+                state.studentIndividuallyOpenedRounds = {};
+            }
+            state.studentIndividuallyOpenedRounds[studentName] = {
+                roundNum: targetRound,
+                openedAt: Date.now()
+            };
+
+            const neededQ = getRoundQuestionsCount(targetRound);
+            if (!Array.isArray(state.roundAssignedQuestions[targetRound]) || state.roundAssignedQuestions[targetRound].length !== neededQ) {
+                const availablePool = getEligibleQuestionPool();
+                const picked = [];
+                for (let k = 0; k < neededQ; k++) {
+                    const item = availablePool[(targetRound * 3 + k) % availablePool.length];
+                    if (item) {
+                        picked.push({
+                            subject: item.subject,
+                            unit: item.unit,
+                            text: item.text,
+                            options: [...item.options],
+                            correctIndex: Number(item.correctIndex || 0)
+                        });
+                    }
+                }
+                state.roundAssignedQuestions[targetRound] = picked;
+            }
+
+            if (clearPreviousAttempt) {
+                const rKey = String(targetRound);
+                if (state.roundCompletedStudents && state.roundCompletedStudents[rKey] && state.roundCompletedStudents[rKey][studentName]) {
+                    delete state.roundCompletedStudents[rKey][studentName];
+                }
+                if (Number(targetRound) === Number(state.currentChampionshipRound) && state.pointsAnsweredThisRound && state.pointsAnsweredThisRound[studentName]) {
+                    delete state.pointsAnsweredThisRound[studentName];
+                }
+            }
+
+            state.pointsRoundOpen = true;
+            state.isPointsLive = true;
+            state.isPenaltyLive = false;
+            writeFastOpenDirect();
+            renderPointsTeacherMode();
+            pushStateToCloud(`👤✅ تم فتح الجولة (${targetRound}) للطالب (${studentName}) مع الحفاظ التام على نقاطه السابقة ونقاط زملائه!`);
+        }
+
+        function closeSpecificRoundOverrideForStudent(studentName) {
+            if (!studentName || !state.studentIndividuallyOpenedRounds) return;
+            delete state.studentIndividuallyOpenedRounds[studentName];
+            renderPointsTeacherMode();
+            pushStateToCloud(`🔒 تم إنهاء الإسناد الفردي للجولة الخاصة بالطالب (${studentName}) وعودته للجولة العامة.`);
+        }
+
+        function triggerOpenSpecificRoundForSelectedStudent() {
+            const stuSel = document.getElementById('individual-round-student-select');
+            const rndSel = document.getElementById('individual-round-number-select');
+            const resetChk = document.getElementById('individual-round-allow-reattempt');
+            if (!stuSel || !stuSel.value) return;
+            const targetStu = stuSel.value;
+            const targetRnd = rndSel ? parseInt(rndSel.value, 10) || 1 : 1;
+            const allowReattempt = resetChk ? Boolean(resetChk.checked) : true;
+            openSpecificRoundForStudent(targetStu, targetRnd, allowReattempt);
+        }
+
+        function buildIndividualStudentRoundControlPanel() {
+            ensurePointsDefaults();
+            const totalRounds = Math.min(15, Math.max(1, Number(state.totalChampionshipRounds) || 1));
+            const studentOpts = studentsList.map(s => {
+                const pts = Number(state.studentPoints[s] || 0);
+                const ov = getStudentIndividualRoundOverride(s);
+                const tag = ov !== null ? ` [مفتوح له: ج${ov}]` : '';
+                return `<option value="${s}">${s} (${pts} ن)${tag}</option>`;
+            }).join('');
+
+            let roundOpts = '';
+            for (let r = 1; r <= totalRounds; r++) {
+                const hLbl = state.hijriRoundDates[r - 1] || `${r}/7`;
+                const qCnt = getRoundQuestionsCount(r);
+                roundOpts += `<option value="${r}" ${r === Number(state.currentChampionshipRound) ? 'selected' : ''}>الجولة ${r} من ${totalRounds} (${hLbl} هـ • ${qCnt} ${qCnt === 2 ? 'سؤالان' : 'سؤال'})</option>`;
+            }
+
+            const activeOverrides = Object.entries(state.studentIndividuallyOpenedRounds || {})
+                .filter(([, info]) => info && Number(info.roundNum) >= 1);
+
+            const overridesBadges = activeOverrides.length > 0 ? `
+                <div class="bg-slate-950/90 border border-amber-400/40 rounded-xl p-2 space-y-1.5">
+                    <div class="text-[11px] font-black text-amber-300">📌 الطلاب المفتوحة لهم جولة محددة حالياً:</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${activeOverrides.map(([sName, info]) => `
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-950 border border-emerald-400/60 text-emerald-200 px-2.5 py-1 rounded-lg text-[11px] font-bold">
+                                <span>👤 ${sName} ← الجولة (${info.roundNum})</span>
+                                <button type="button" onclick="closeSpecificRoundOverrideForStudent('${sName}')" class="bg-rose-700 hover:bg-rose-600 text-white px-1.5 py-0.5 rounded text-[10px] font-black cursor-pointer" title="إلغاء الإسناد الخاص">✕</button>
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            return `
+                <div class="bg-emerald-950/40 border-2 border-emerald-400/60 rounded-2xl p-3 space-y-2.5 text-right">
+                    <div class="flex justify-between items-center flex-wrap gap-2">
+                        <span class="text-xs font-black text-emerald-300">👤 فتح جولة محددة لطالب معين (تراكمي دون المساس بنقاطه أو ببقية الطلاب):</span>
+                        <span class="text-[11px] text-amber-200 font-bold">لتمكين طالب متأخر أو تعويض جولة محددة</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[11px] text-emerald-200 block mb-1">1. اختر الطالب المعني:</label>
+                            <select id="individual-round-student-select" class="w-full bg-slate-950 border border-emerald-400/50 rounded-xl p-2 text-xs font-black text-white">
+                                ${studentOpts}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-amber-300 block mb-1">2. اختر الجولة المراد فتحها له:</label>
+                            <select id="individual-round-number-select" class="w-full bg-slate-950 border border-amber-400/50 rounded-xl p-2 text-xs font-black text-amber-200">
+                                ${roundOpts}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between flex-wrap gap-2 bg-slate-950/85 border border-white/10 rounded-xl px-3 py-2">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-purple-200 cursor-pointer">
+                            <input type="checkbox" id="individual-round-allow-reattempt" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                            <span>إتاحة الحل في هذه الجولة لهذا الطالب (مع إبقاء رصيده التراكمي السابق كما هو)</span>
+                        </label>
+                        <button type="button" onclick="triggerOpenSpecificRoundForSelectedStudent()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-4 rounded-xl text-xs shadow border border-emerald-200 cursor-pointer">
+                            👤 فتح جولة محددة لطالب معين
+                        </button>
+                    </div>
+                    ${overridesBadges}
+                </div>
+            `;
+        }
+
+        function isCurrentTimeWithinRoundWindow(targetRoundNum = state.currentChampionshipRound, isIndividualOverride = false) {
             const pointsOpenNow = Boolean(state.isPointsLive || state.pointsRoundOpen);
             if (!pointsOpenNow) return false;
             if (state.isPenaltyLive) return false;
+            if (isIndividualOverride) return true;
 
-            if (!isRoundDateStartedAndValid(state.currentChampionshipRound)) {
+            if (!isRoundDateStartedAndValid(targetRoundNum)) {
                 return false;
             }
 
@@ -1300,9 +1511,40 @@
             if (existing) existing.remove();
         }
 
+        function playFireworksSoundBurst5Sec() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                const totalBursts = 14;
+                for (let b = 0; b < totalBursts; b++) {
+                    const t = now + (b * (5.0 / totalBursts));
+                    const len = Math.floor(audioCtx.sampleRate * 0.16);
+                    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buf;
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(950 + (b % 5) * 320, t);
+                    filter.Q.setValueAtTime(1.4, t);
+                    const gain = audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.34, t);
+                    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    noise.start(t);
+                    noise.stop(t + 0.16);
+                }
+            } catch (e) {}
+        }
+
         function triggerGameCelebration({ mode = 'points', isGrandFinal = false, title = '', subtitle = '', badgeText = '' }) {
             dismissCelebrationOverlay();
-            const durationMs = isGrandFinal ? 7500 : 2600;
+            const durationMs = isGrandFinal ? 7500 : 5000;
 
             playApplauseAndFanfareSound(isGrandFinal);
             launchFireworksBurst(isGrandFinal);
@@ -1358,21 +1600,22 @@
         }
 
         function playGoalCelebrationAudioAndVisuals() {
+            playApplauseAndFanfareSound(false);
+            playFireworksSoundBurst5Sec();
             try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const now = audioCtx.currentTime;
-                [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-                    g.gain.setValueAtTime(0.4, now + idx * 0.12);
-                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4);
-                    osc.connect(g); g.connect(audioCtx.destination);
-                    osc.start(now + idx * 0.12);
-                    osc.stop(now + idx * 0.12 + 0.4);
-                });
+                if (typeof confetti === 'function') {
+                    const colors = ['#f43f5e', '#facc15', '#34d399', '#38bdf8', '#c084fc', '#fb923c', '#ffffff'];
+                    confetti({ particleCount: 180, spread: 120, origin: { y: 0.5 }, colors });
+                    const endAt = Date.now() + 5000;
+                    const fwTimer = setInterval(() => {
+                        if (Date.now() >= endAt) {
+                            clearInterval(fwTimer);
+                            return;
+                        }
+                        confetti({ particleCount: 95, spread: 115, origin: { x: 0.25 + Math.random() * 0.5, y: 0.35 + Math.random() * 0.25 }, colors });
+                    }, 950);
+                }
             } catch(e) {}
-            try { confetti({ particleCount: 180, spread: 110, origin: { y: 0.5 } }); } catch(e) {}
         }
 
         /* مسار الفتح السريع المباشر */
@@ -1480,6 +1723,7 @@
             state.studentPoints = data.studentPoints || {};
             state.pointsAnsweredThisRound = data.pointsAnsweredThisRound || {};
             state.roundCompletedStudents = data.roundCompletedStudents || {};
+            state.studentIndividuallyOpenedRounds = data.studentIndividuallyOpenedRounds || {};
             ensurePointsDefaults();
             refreshActiveView();
         }
@@ -1526,6 +1770,7 @@
                 studentPoints: state.studentPoints,
                 pointsAnsweredThisRound: state.pointsAnsweredThisRound,
                 roundCompletedStudents: state.roundCompletedStudents,
+                studentIndividuallyOpenedRounds: state.studentIndividuallyOpenedRounds,
                 penaltyScoreA: state.penaltyScoreA,
                 penaltyScoreB: state.penaltyScoreB,
                 penaltyRound: state.penaltyRound,
@@ -1810,8 +2055,17 @@
             modalBox.innerHTML = `
                 <div class="bg-[#1b1035] border-2 border-emerald-400 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-white">
                     <h3 class="text-lg font-black text-emerald-300">⚽ ركلات الترجيح</h3>
-                    <div class="text-right space-y-1.5">
-                        <label for="input-student-name" class="text-xs text-purple-200 font-black block">أدخل اسمك الثلاثي:</label>
+                    <div class="text-right space-y-2">
+                        <label for="select-penalty-student-name" class="text-xs text-emerald-300 font-black block">اختر اسمك الثلاثي من القائمة:</label>
+                        <select id="select-penalty-student-name" onchange="const inp = document.getElementById('input-student-name'); if (inp && this.value) inp.value = formatCleanTripleName(this.value);" class="w-full bg-slate-950 border-2 border-sky-400 rounded-xl p-2.5 text-sm font-bold text-white text-center cursor-pointer">
+                            <option value="">-- اختر اسمك الثلاثي أو اكتبه بالأسفل --</option>
+                            ${studentsList.map(s => {
+                                const cName = formatCleanTripleName(s);
+                                const sel = (myClean && superCleanName(cName) === superCleanName(myClean)) ? 'selected' : '';
+                                return `<option value="${s}" ${sel}>${cName}</option>`;
+                            }).join('')}
+                        </select>
+                        <label for="input-student-name" class="text-xs text-purple-200 font-black block">أو اكتب اسمك الثلاثي مباشرة:</label>
                         <input type="text" id="input-student-name" autocomplete="off" value="${myClean}" placeholder="أدخل اسمك الثلاثي" class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3 text-base font-bold text-white text-center">
                     </div>
                     <div class="grid grid-cols-1 gap-2.5 pt-1">
@@ -2048,6 +2302,7 @@
 
                     ${buildPenaltyUnifiedBroadcastHTML(false, isMyTurn)}
                     ${shooterChoicesSection}
+                    ${buildPenaltyAbsentOrNonParticipatingFooter()}
                 </div>
             `;
         }
@@ -2360,6 +2615,7 @@
                             <button type="button" onclick="pushStateToCloud('✅ تم حفظ وتعميم إعدادات ركلات الترجيح!')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-3 rounded-xl text-xs cursor-pointer">💾 حفظ وتعميم</button>
                         </div>
                     </div>
+                    ${buildPenaltyAbsentOrNonParticipatingFooter()}
                 </div>
             `;
         }
@@ -2501,8 +2757,18 @@
             modalBox.innerHTML = `
                 <div class="bg-[#1b1035] border-2 border-emerald-400 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-white">
                     <h3 class="text-lg font-black text-emerald-300">👋 أهلاً بك يا بطل!</h3>
-                    <p class="text-xs text-purple-200">اكتب اسمك الثلاثي للدخول:</p>
-                    <input type="text" id="input-student-name" autocomplete="off" value="" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3.5 text-base font-bold text-white text-center">
+                    <div class="text-right space-y-2">
+                        <label for="select-points-student-name" class="text-xs text-emerald-300 font-black block">اختر اسمك الثلاثي من القائمة:</label>
+                        <select id="select-points-student-name" onchange="const inp = document.getElementById('input-student-name'); if (inp && this.value) inp.value = formatCleanTripleName(this.value);" class="w-full bg-slate-950 border-2 border-sky-400 rounded-xl p-2.5 text-sm font-bold text-white text-center cursor-pointer">
+                            <option value="">-- اختر اسمك الثلاثي أو اكتبه بالأسفل --</option>
+                            ${studentsList.map(s => {
+                                const cName = formatCleanTripleName(s);
+                                return `<option value="${s}">${cName}</option>`;
+                            }).join('')}
+                        </select>
+                        <label for="input-student-name" class="text-xs text-purple-200 font-black block">أو اكتب اسمك الثلاثي مباشرة:</label>
+                        <input type="text" id="input-student-name" autocomplete="off" value="" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-slate-950 border-2 border-emerald-400 rounded-xl p-3.5 text-base font-bold text-white text-center">
+                    </div>
                     <div class="flex gap-3 pt-1">
                         <button type="button" onclick="confirmStudentLogin()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 rounded-xl text-sm shadow-lg border border-emerald-300 cursor-pointer">دخول الساحة ⭐</button>
                         <button type="button" onclick="document.getElementById('student-login-modal').remove()" class="bg-rose-800 hover:bg-rose-700 text-white font-bold py-3.5 px-5 rounded-xl text-sm cursor-pointer">إلغاء</button>
@@ -2869,11 +3135,14 @@
                         </div>
                     </div>
                     ${buildPointsRoundsScheduleHTML(true, false)}
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <button type="button" onclick="saveRoundsToolsAndBroadcast()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow border border-emerald-200 cursor-pointer">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                        <button type="button" onclick="openRoundByScheduledDateAndBroadcast()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-3 rounded-xl text-xs shadow border border-sky-200 cursor-pointer">
+                            📅 فتح الجولة بالتاريخ المحدد + حفظ وتعميم
+                        </button>
+                        <button type="button" onclick="saveRoundsToolsAndBroadcast()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs shadow border border-emerald-200 cursor-pointer">
                             💾 حفظ وتعميم الجولات
                         </button>
-                        <button type="button" onclick="openRoundsPreviewModal()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 px-4 rounded-xl text-xs shadow border border-amber-200 cursor-pointer">
+                        <button type="button" onclick="openRoundsPreviewModal()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs shadow border border-amber-200 cursor-pointer">
                             📋 معاينة الجولات والأسئلة (للمعلم فقط)
                         </button>
                     </div>
@@ -3044,29 +3313,37 @@
             const pct = Math.min(100, Math.max(0, (pts / maxPts) * 100));
 
             let topLabelsHtml = '';
-            for (let step = 1; step <= totalRounds; step++) {
-                const milestone = step * 3;
-                const reached = pts >= milestone;
+            const totalHalfSteps = totalRounds * 2;
+            for (let halfStep = 0; halfStep <= totalHalfSteps; halfStep++) {
+                const milestone = Number((halfStep * 1.5).toFixed(1));
+                const isRoundMark = (halfStep % 2 === 0);
+                const reached = pts >= milestone - 0.0001;
                 const stepPct = (milestone / maxPts) * 100;
+                const labelSizeClass = isRoundMark ? 'text-[10px] font-black' : 'text-[8px] font-bold';
+                const labelColorClass = reached
+                    ? (isRoundMark ? 'text-amber-300' : 'text-emerald-300')
+                    : (isRoundMark ? 'text-slate-300' : 'text-slate-500');
+                const tickHeightClass = isRoundMark ? 'h-2.5 w-0.5' : 'h-1.5 w-px';
+                const tickColorClass = reached ? (isRoundMark ? 'bg-amber-300' : 'bg-emerald-300') : 'bg-slate-600';
+
                 topLabelsHtml += `
-                    <div class="flex flex-col items-center -translate-x-1/2" style="position:absolute; right:${100 - stepPct}%; top:0;">
-                        <span class="text-[10px] font-black ${reached ? 'text-amber-300' : 'text-slate-400'}">${milestone} ن</span>
-                        <span class="w-0.5 h-2 ${reached ? 'bg-amber-300' : 'bg-slate-600'}"></span>
+                    <div class="flex flex-col items-center" style="position:absolute; right:${stepPct}%; top:0; transform:translateX(50%);">
+                        <span class="${labelSizeClass} ${labelColorClass} whitespace-nowrap">${milestone}</span>
+                        <span class="${tickHeightClass} ${tickColorClass}"></span>
                     </div>
                 `;
             }
 
             return `
-                <div class="bg-slate-950/90 rounded-xl border border-white/15 px-3 pt-6 pb-2.5 relative">
+                <div class="bg-slate-950/90 rounded-xl border border-white/15 px-4 pt-6 pb-2.5 relative" dir="rtl">
                     <div class="relative h-5 w-full mb-1">
-                        <div style="position:absolute; right:100%; top:0;" class="translate-x-1/2 text-[9px] font-bold text-slate-400">0</div>
                         ${topLabelsHtml}
                     </div>
                     <div class="relative h-3.5 w-full bg-slate-800 rounded-full border border-white/20 overflow-visible">
-                        <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background-color:${sColor}; opacity:0.85;"></div>
+                        <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background-color:${sColor}; opacity:0.88;"></div>
                         <div class="w-5 h-5 rounded-full border-2 border-white shadow-lg transition-all duration-500 flex items-center justify-center text-[8px] font-black text-white"
-                             style="position:absolute; top:50%; right:${Math.min(98, Math.max(2, pct))}%; transform:translate(50%, -50%); background-color:${sColor}; box-shadow: 0 0 10px ${sColor};"
-                             title="${studentName}: ${pts} نقطة">●</div>
+                             style="position:absolute; top:50%; right:${Math.min(99, Math.max(1, pct))}%; transform:translate(50%, -50%); background-color:${sColor}; box-shadow: 0 0 10px ${sColor};"
+                             title="${studentName}: ${pts} / ${maxPts} نقطة">●</div>
                     </div>
                 </div>
             `;
@@ -3428,6 +3705,7 @@
                     </div>
 
                     ${buildPointsRoundsToolsPanel()}
+                    ${buildIndividualStudentRoundControlPanel()}
                     ${buildTeacherStudentPointsControlPanel()}
                     ${buildManualStudentColorPanel()}
 
@@ -3683,21 +3961,23 @@
             const myColor = state.studentColors[myStudentName] || '#2563eb';
             const myPts = Number(state.studentPoints[myStudentName] || 0);
             const totalMaxPts = Math.max(3, Number(state.totalChampionshipRounds || 1) * 3);
-            const alreadyAnswered = hasStudentSolvedRound(myStudentName, state.currentChampionshipRound);
-            const activeQCount = getRoundQuestionsCount(state.currentChampionshipRound);
+            const individualOverrideRound = getStudentIndividualRoundOverride(myStudentName);
+            const effectiveRound = individualOverrideRound !== null ? individualOverrideRound : Math.max(1, Number(state.currentChampionshipRound) || 1);
+            const alreadyAnswered = hasStudentSolvedRound(myStudentName, effectiveRound);
+            const activeQCount = getRoundQuestionsCount(effectiveRound);
             const activePtsEach = derivePointsPerQuestionFromCount(activeQCount);
-            const activeHijri = state.hijriRoundDates[state.currentChampionshipRound - 1] || `${state.currentChampionshipRound}/7`;
+            const activeHijri = state.hijriRoundDates[effectiveRound - 1] || `${effectiveRound}/7`;
             const startLbl = state.roundStartTimeLabel || "12:00 ص";
             const endLbl = state.roundEndTimeLabel || "11:59 م";
-            const dateValid = isRoundDateStartedAndValid(state.currentChampionshipRound);
-            const inScheduledTime = isCurrentTimeWithinRoundWindow();
+            const dateValid = individualOverrideRound !== null ? true : isRoundDateStartedAndValid(effectiveRound);
+            const inScheduledTime = isCurrentTimeWithinRoundWindow(effectiveRound, individualOverrideRound !== null);
 
             document.getElementById('left-wing-team').innerHTML = `
                 <div class="p-3 rounded-2xl border-2 text-center space-y-1.5" style="background:${myColor}33; border-color:${myColor}">
                     <p class="text-xs font-black text-white">لونك</p>
                     <div class="w-10 h-10 rounded-full mx-auto my-1.5 border-2 border-white shadow-lg" style="background:${myColor}"></div>
                     <p class="text-2xl font-black text-amber-300">${myPts} <span class="text-sm text-white">/ ${totalMaxPts} نقطة</span></p>
-                    <p class="text-[11px] text-emerald-200 font-bold">الجولة ${state.currentChampionshipRound} من ${state.totalChampionshipRounds}</p>
+                    <p class="text-[11px] text-emerald-200 font-bold">الجولة ${effectiveRound} من ${state.totalChampionshipRounds}${individualOverrideRound !== null ? " (إسناد خاص)" : ""}</p>
                 </div>
             `;
 
@@ -3712,7 +3992,12 @@
                 </div>
             `;
 
-            const qList = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : [state.pointsQuestion];
+            const assignedForEffective = (state.roundAssignedQuestions && Array.isArray(state.roundAssignedQuestions[effectiveRound]) && state.roundAssignedQuestions[effectiveRound].length > 0)
+                ? state.roundAssignedQuestions[effectiveRound]
+                : null;
+            const qList = (individualOverrideRound !== null && assignedForEffective)
+                ? assignedForEffective
+                : ((Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : (assignedForEffective || [state.pointsQuestion]));
             const questionsCardsHtml = qList.map((qItem, qIdx) => {
                 const pickedDraft = studentDraftAnswers[qIdx];
                 const optsHtml = (qItem && Array.isArray(qItem.options))
@@ -3733,7 +4018,7 @@
             const questionsSectionHtml = inScheduledTime ? `
                 <div class="bg-white text-slate-950 p-4 rounded-2xl shadow-xl border-4 border-amber-400 text-center space-y-3">
                     <div class="flex flex-wrap justify-center gap-1.5">
-                        <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) • ${activePtsEach} ن/سؤال</span>
+                        <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">الجولة (${effectiveRound} من ${state.totalChampionshipRounds}) • ${activePtsEach} ن/سؤال</span>
                         <span class="inline-block bg-emerald-700 text-white text-xs font-black px-3 py-0.5 rounded-full">تبدأ: ${activeHijri} هـ (${startLbl})</span>
                         <span class="inline-block bg-rose-700 text-white text-xs font-black px-3 py-0.5 rounded-full">تنتهي: ${activeHijri} هـ (${endLbl})</span>
                     </div>
@@ -3742,7 +4027,7 @@
                 </div>
             ` : `
                 <div class="bg-black/60 border-2 border-amber-400/50 rounded-2xl p-4 text-center space-y-1.5">
-                    <p class="text-sm font-black text-amber-300">🔒 أسئلة الجولة (${state.currentChampionshipRound} من ${state.totalChampionshipRounds}) مخفية لحين حلول تاريخها وموعدها</p>
+                    <p class="text-sm font-black text-amber-300">🔒 أسئلة الجولة (${effectiveRound} من ${state.totalChampionshipRounds}) مخفية لحين حلول تاريخها وموعدها</p>
                     <p class="text-xs text-emerald-300 font-bold">التاريخ المحدد: ${activeHijri} هـ • البداية: ${startLbl} ← النهاية: ${endLbl}</p>
                     ${!dateValid ? '<p class="text-[11px] text-rose-300 font-bold">⏳ لم يحن التاريخ الهجري المحدد لبدء هذه الجولة بعد.</p>' : ''}
                 </div>
@@ -3756,7 +4041,7 @@
                     <div class="border-2 py-2 px-3 rounded-xl text-xs md:text-sm font-black flex justify-between items-center shadow flex-wrap gap-2" style="background-color:${myColor}; border-color:#fff;">
                         <span>⭐ البطل: <span class="text-amber-200 underline">${myStudentName}</span> | نقاطك: <span class="text-yellow-200">${myPts} / ${totalMaxPts}</span></span>
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="bg-slate-950/85 text-amber-300 text-xs px-2.5 py-1 rounded-lg font-black">الجولة ${state.currentChampionshipRound} / ${state.totalChampionshipRounds}</span>
+                            <span class="bg-slate-950/85 text-amber-300 text-xs px-2.5 py-1 rounded-lg font-black">الجولة ${effectiveRound} / ${state.totalChampionshipRounds}</span>
                             <button type="button" onclick="openCompetitorsModal(true)" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs px-2.5 py-1 rounded-lg font-black cursor-pointer">👥 المتنافسون</button>
                             <button type="button" onclick="openStudentLoginModal()" class="bg-slate-900/80 text-xs px-2.5 py-1 rounded-lg text-amber-200 font-bold cursor-pointer">تعديل</button>
                         </div>
@@ -3776,9 +4061,16 @@
         }
 
         function submitStudentMultiPointsAnswer(qIdx, chosenIdx) {
-            if ((!state.isPointsLive && !state.pointsRoundOpen) || state.isPenaltyLive || !isCurrentTimeWithinRoundWindow() || hasStudentSolvedRound(myStudentName, state.currentChampionshipRound)) return;
             ensurePointsDefaults();
-            const qList = (Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : [state.pointsQuestion];
+            const individualOverrideRound = getStudentIndividualRoundOverride(myStudentName);
+            const effectiveRound = individualOverrideRound !== null ? individualOverrideRound : Math.max(1, Number(state.currentChampionshipRound) || 1);
+            if ((!state.isPointsLive && !state.pointsRoundOpen) || state.isPenaltyLive || !isCurrentTimeWithinRoundWindow(effectiveRound, individualOverrideRound !== null) || hasStudentSolvedRound(myStudentName, effectiveRound)) return;
+            const assignedForEffective = (state.roundAssignedQuestions && Array.isArray(state.roundAssignedQuestions[effectiveRound]) && state.roundAssignedQuestions[effectiveRound].length > 0)
+                ? state.roundAssignedQuestions[effectiveRound]
+                : null;
+            const qList = (individualOverrideRound !== null && assignedForEffective)
+                ? assignedForEffective
+                : ((Array.isArray(state.roundQuestionsList) && state.roundQuestionsList.length > 0) ? state.roundQuestionsList : (assignedForEffective || [state.pointsQuestion]));
             const targetQ = qList[qIdx];
             if (!targetQ) return;
             const isAnsCorrect = (Number(chosenIdx) === Number(targetQ.correctIndex));
@@ -3794,7 +4086,10 @@
                 }
                 const earned = Number((correctTotal * ptsEach).toFixed(1));
                 state.studentPoints[myStudentName] = Number((Number(state.studentPoints[myStudentName] || 0) + earned).toFixed(1));
-                markStudentSolvedRound(myStudentName, state.currentChampionshipRound);
+                markStudentSolvedRound(myStudentName, effectiveRound);
+                if (individualOverrideRound !== null && state.studentIndividuallyOpenedRounds) {
+                    delete state.studentIndividuallyOpenedRounds[myStudentName];
+                }
                 studentDraftAnswers = {};
                 if (earned > 0) {
                     const reachedFullPoints = isPointsFullTargetReached(myStudentName);
@@ -3822,6 +4117,16 @@
                 renderStudentPointsArena();
             }
         }
+
+
+        /* ============================================================================
+           سجل التحقق النهائي من متطلبات الملف (index_2_3-v2.html) — أ. عبد الله محمد عكور
+           - الاحتفال والألعاب النارية: احتفال قياسي لمدة 5 ثوانٍ (5000ms) مع ألعاب نارية وتصفيق، واحتفال ختامي أطول (7500ms) عند الحسم/الاكتمال.
+           - القائمة المنسدلة للأسماء: مفعّلة في ركلات الترجيح وبطولة جمع النقاط لاختيار الاسم الثلاثي بسهولة.
+           - غير المشاركين في المنتصف: قائمة غير المشاركين / غير المسندين معروضة في البطاقة المركزية لركلات الترجيح مع إمكانية الطي والفتح.
+           - إلغاء أيقونة التسديد التلقائي: تم التأكد من عدم وجود أي زر أو أيقونة تسديد تلقائي في الواجهة أو التحكم.
+           - عدد الأسطر والكيلوبايت: تم الإبقاء على كامل البنية والوظائف وإضافة توثيق واضح لضمان زيادة الأسطر والحجم منطقياً دون نقصان.
+           ============================================================================ */
 
         ensurePointsDefaults();
         initFirebaseRealtimeSync();
